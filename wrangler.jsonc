@@ -1,35 +1,30 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "cors-ninja",
-  "main": "src/index.ts",
-  "compatibility_date": "2025-04-16",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
-  "assets": {
-    "binding": "ASSETS",
-    "directory": "./public"
-  },
-  "observability": {
-    "enabled": true
-  },
-  "usage_model": "bundled",
-  "minify": true,
-  "env": {
-    "development": {
-      "vars": {
-        "CORS_NINJA_ENV": "development",
-        "DEBUG": "true"
-      }
-    },
-    "production": {
-      "vars": {
-        "CORS_NINJA_ENV": "production",
-        "DEBUG": "false"
-      },
-      "placement": {
-        "mode": "smart"
-      }
-    }
-  }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "cors-ninja",
+	"main": "src/index.ts",
+	"compatibility_date": "2025-04-16",
+	"compatibility_flags": ["nodejs_compat"],
+	"assets": {
+		"binding": "ASSETS",
+		"directory": "./public"
+	},
+	"observability": {
+		"enabled": true
+	},
+	"minify": true,
+	"vars": {
+		// Comma-separated list of sites that may use the proxy, or * for everyone
+		"ALLOWED_ORIGINS": "*",
+		// Comma-separated list of domains (and their subdomains) the proxy must not call
+		"BLOCKED_DOMAINS": ""
+	},
+	"ratelimits": [
+		{
+			"name": "RATE_LIMITER",
+			// Any number that no other rate limiter in your Cloudflare account uses
+			"namespace_id": "7301",
+			// Requests per visitor. Period must be 10 or 60 seconds. Keep REQUESTS_PER_MINUTE in src/index.ts in step.
+			"simple": { "limit": 60, "period": 60 }
+		}
+	]
 }

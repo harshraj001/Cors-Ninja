@@ -1,19 +1,20 @@
 {
 	"name": "cors-ninja",
-	"version": "0.0.0",
+	"version": "2.0.0",
 	"private": true,
 	"scripts": {
 		"deploy": "wrangler deploy",
 		"dev": "wrangler dev",
 		"start": "wrangler dev",
-		"test": "vitest",
-		"cf-typegen": "wrangler types"
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit && tsc --noEmit -p test",
+		"cf-typegen": "wrangler types --include-runtime=false --strict-vars=false"
 	},
 	"devDependencies": {
-		"@cloudflare/vitest-pool-workers": "^0.7.5",
-		"@cloudflare/workers-types": "^4.20250416.0",
-		"typescript": "^5.5.2",
-		"vitest": "~3.0.7",
-		"wrangler": "^4.11.1"
+		"@cloudflare/vitest-plugin": "^1.13.2",
+		"@cloudflare/workers-types": "^5.20261217.1",
+		"typescript": "^7.1.2",
+		"vitest": "^5.1.2",
+		"wrangler": "^4.177.0"
 	}
 }

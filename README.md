@@ -1,250 +1,95 @@
-# CORS Ninja Proxy
+# CORS Ninja
 
 ![CORS Ninja Banner](./public/corsbanner.jpeg)
 
-A powerful CORS proxy service built with Cloudflare Workers that enables cross-origin requests for any API endpoint with advanced security, rate limiting, and performance features.
+A CORS proxy on Cloudflare Workers. Call any public API from the browser, with rate limiting and safe defaults built in.
 
-[![GitHub license](https://img.shields.io/github/license/harshraj001/Cors-Ninja)](https://github.com/harshraj001/Cors-Ninja/blob/main/LICENSE)
+[![CI](https://github.com/harshraj001/Cors-Ninja/actions/workflows/ci.yml/badge.svg)](https://github.com/harshraj001/Cors-Ninja/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/harshraj001/Cors-Ninja)](LICENSE)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-orange)](https://workers.cloudflare.com)
-[![GitHub stars](https://img.shields.io/github/stars/harshraj001/Cors-Ninja?style=social)](https://github.com/harshraj001/Cors-Ninja/stargazers)
 
-## 🚀 Live Demo
+**Live:** https://cors-ninja.harshraj864869.workers.dev
 
-The service is deployed and available at:
-[https://cors-ninja.harshraj864869.workers.dev](https://cors-ninja.harshraj864869.workers.dev)
+## Usage
 
-## 🌟 Features
-
-- **Full CORS Support**: Enable cross-origin requests for any API endpoint
-- **All HTTP Methods**: Support for GET, POST, PUT, DELETE, PATCH, OPTIONS
-- **Request Forwarding**: Preserves headers and request body
-- **Rate Limiting**: Configurable requests per minute with sliding window implementation
-- **Security**:
-  - Origin whitelisting
-  - Domain blacklisting
-  - Request validation
-  - Header sanitization
-- **Error Handling**: Detailed error messages and status code mapping
-- **Performance**:
-  - Response caching with configurable TTL
-  - Header optimization
-  - Connection pooling
-- **Monitoring**: Request logging and performance metrics
-
-## 📋 Table of Contents
-
-- [Endpoints](#endpoints)
-- [Usage Examples](#usage-examples)
-- [Configuration](#configuration)
-- [Deployment](#deployment)
-- [Local Development](#local-development)
-- [Security Considerations](#security-considerations)
-- [Performance Monitoring](#performance-monitoring)
-- [License](#license)
-
-## 🔌 Endpoints
-
-The CORS Ninja Proxy service exposes the following endpoints:
-
-| Endpoint | Description |
-|----------|-------------|
-| `/` | Service information and documentation links |
-| `/proxy?url=<target-url>` | Main proxy endpoint for forwarding requests |
-| `/config` | View current configuration |
-
-## 🔧 Usage Examples
-
-### Basic Usage
-
-To proxy a request through CORS Ninja:
+Put the URL you want after `/proxy?url=`, encoded with `encodeURIComponent`:
 
 ```javascript
-// JavaScript Fetch API example
-fetch('https://cors-ninja.harshraj864869.workers.dev/proxy?url=https://api.example.com/data')
-  .then(response => response.json())
-  .then(data => console.log(data))
-  .catch(error => console.error('Error:', error));
+const target = 'https://api.example.com/search?q=ninja&page=2';
+const response = await fetch(`https://cors-ninja.harshraj864869.workers.dev/proxy?url=${encodeURIComponent(target)}`);
+const data = await response.json();
 ```
 
-### Different HTTP Methods
+Without the encoding, everything after the first `&` in your URL is lost.
 
-CORS Ninja supports all HTTP methods:
+Methods, headers and bodies are passed on as they are:
 
 ```javascript
-// POST request example
-fetch('https://cors-ninja.harshraj864869.workers.dev/proxy?url=https://api.example.com/create', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    title: 'Test Data',
-    body: 'This is a test from CORS Ninja',
-    userId: 1
-  })
-})
-.then(response => response.json())
-.then(data => console.log(data));
+await fetch(`https://cors-ninja.harshraj864869.workers.dev/proxy?url=${encodeURIComponent('https://api.example.com/items')}`, {
+	method: 'POST',
+	headers: { 'Content-Type': 'application/json' },
+	body: JSON.stringify({ name: 'shuriken' }),
+});
 ```
 
-### Testing with the Test Page
+| Endpoint | What it does |
+|---|---|
+| `/` | Landing page |
+| `/proxy?url=<encoded-url>` | Fetches the URL and adds CORS headers |
+| `/config` | Shows the active configuration |
 
-A comprehensive test page is available at:
-[https://cors-ninja.harshraj864869.workers.dev/test.html](https://cors-ninja.harshraj864869.workers.dev/test.html)
+## What it does for you
 
-This page allows you to:
-- Test different HTTP methods
-- Compare direct API calls vs. proxied calls
-- View service configuration
-- See detailed response information
+- **All methods:** GET, HEAD, POST, PUT, PATCH, DELETE and preflight OPTIONS. Your page can read every response header.
+- **Rate limit:** 60 requests a minute per visitor, enforced by Cloudflare's rate limiter. It counts per Cloudflare location, so treat it as approximate.
+- **Safe caching:** follows the target's `Cache-Control`. If there is none, successful GETs are cached for 5 minutes in the visitor's browser only. Writes, and requests that carry credentials, are never stored.
+- **No private addresses:** localhost, private networks and cloud metadata addresses are refused, including when a redirect leads to one.
+- **Privacy:** cookies are dropped in both directions, and the visitor's IP address is not passed on.
+- **No phishing pages:** proxied web pages are sandboxed, so they cannot run scripts or submit forms on the proxy's domain.
 
-## ⚙️ Configuration
+Errors come back as JSON with CORS headers, so your page can read them:
 
-CORS Ninja is highly configurable. The default configuration is:
+| Status | Meaning |
+|---|---|
+| 400 | The `url` parameter is missing or invalid |
+| 403 | The target or your origin is not allowed |
+| 429 | Rate limit reached |
+| 502 | The target could not be reached, or redirected too many times |
 
-```javascript
-{
-  "rateLimit": {
-    "requestsPerMinute": 60,
-    "enabled": true
-  },
-  "security": {
-    "allowedOrigins": ["*"],
-    "blockedDomains": [],
-    "enabledHeaderValidation": true,
-    "enabledUrlValidation": true
-  },
-  "cache": {
-    "enabled": true,
-    "maxAgeSeconds": 300
-  },
-  "monitoring": {
-    "enabled": true,
-    "logLevel": "info"
-  }
-}
+> **Don't send real secrets through a proxy you don't run.** Whoever runs it could read them. For anything beyond testing, deploy your own.
+
+## Deploy your own
+
+You need [Node.js](https://nodejs.org) 22.19 or newer and a free Cloudflare account.
+
+```bash
+git clone https://github.com/harshraj001/Cors-Ninja.git
+cd Cors-Ninja
+npm install
+npx wrangler login
+npm run deploy
 ```
 
-You can view the current configuration by visiting the `/config` endpoint.
+Settings live in [`wrangler.jsonc`](wrangler.jsonc):
 
-## 🌐 Deployment
+| Setting | Example | Purpose |
+|---|---|---|
+| `ALLOWED_ORIGINS` | `https://my-app.com, https://staging.my-app.com` | Sites that may use the proxy. `*` means everyone. |
+| `BLOCKED_DOMAINS` | `example.com` | Domains, with their subdomains, that must not be called |
+| `ratelimits` | `{ "limit": 60, "period": 60 }` | Requests per visitor. The period must be 10 or 60 seconds. |
 
-CORS Ninja is designed to be deployed using Cloudflare Workers. Here's how to deploy your own instance:
+If you run your own copy, set `ALLOWED_ORIGINS` to your site. Browsers enforce it, but other programs can fake their origin, so it is not a login.
 
-### Prerequisites
+## Development
 
-- [Node.js](https://nodejs.org/en/) installed
-- [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/install-and-update/) installed
-- A Cloudflare account
+```bash
+npm start          # run locally at http://localhost:8787
+npm test           # run the tests
+npm run typecheck  # check the types
+```
 
-### Deployment Steps
+After changing `wrangler.jsonc`, run `npm run cf-typegen`.
 
-1. Clone this repository:
-   ```bash
-   git clone https://github.com/harshraj001/Cors-Ninja.git
-   cd Cors-Ninja
-   ```
+## License
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Authenticate with Cloudflare:
-   ```bash
-   npx wrangler login
-   ```
-
-4. Deploy to Cloudflare Workers:
-   ```bash
-   npm run deploy
-   ```
-
-5. Your CORS Ninja proxy will be deployed to a URL like:
-   ```
-   https://<your-worker-name>.<your-account>.workers.dev
-   ```
-
-### Setting Up KV Namespaces for Rate Limiting
-
-For rate limiting to work properly, you need to set up a KV namespace:
-
-1. Go to the [Cloudflare Dashboard](https://dash.cloudflare.com/)
-2. Navigate to "Workers & Pages"
-3. Select your "cors-ninja" worker
-4. Go to "Settings" and then "Variables"
-5. Under "KV Namespace Bindings", click "Add binding"
-6. Set the Variable name to `RATE_LIMIT_STORE`
-7. Either create a new namespace or select an existing one
-8. Save and deploy
-
-This KV namespace will store rate limiting data for each client IP, allowing the sliding window rate limiting implementation to function correctly.
-
-### Customizing Your Deployment
-
-You can customize your deployment by modifying the `wrangler.jsonc` file:
-
-- Change the worker name
-- Update compatibility settings
-- Modify environment variables
-- Add KV namespace for rate limiting
-
-## 💻 Local Development
-
-To run CORS Ninja locally for development:
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/yourusername/cors-ninja.git
-   cd cors-ninja
-   ```
-
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Run the development server:
-   ```bash
-   npm run start
-   ```
-
-4. The service will be available at:
-   ```
-   http://localhost:8787
-   ```
-
-5. Visit the test page at:
-   ```
-   http://localhost:8787/test.html
-   ```
-
-## 🔒 Security Considerations
-
-When deploying CORS Ninja, consider the following security best practices:
-
-1. **Origin Whitelisting**: Update the `allowedOrigins` array in the configuration to limit which origins can use your proxy.
-
-2. **Domain Blacklisting**: Update the `blockedDomains` array to prevent proxying requests to sensitive domains.
-
-3. **Rate Limiting**: Configure the rate limiting settings to prevent abuse.
-
-4. **Cloudflare Security**: Use Cloudflare's security features like Web Application Firewall (WAF) for additional protection.
-
-## 📊 Performance Monitoring
-
-CORS Ninja includes built-in performance monitoring:
-
-- Response time tracking
-- Custom headers with performance metrics
-- Request logging
-
-To enable detailed performance metrics, set the `monitoring.enabled` to `true` and `monitoring.logLevel` to `debug`.
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
----
-
-Created by [Harsh Raj](https://github.com/harshraj864869) | Powered by Cloudflare Workers
+MIT, see [LICENSE](LICENSE). Created by [Harsh Raj](https://github.com/harshraj001).

@@ -29,7 +29,7 @@ For feature requests, create an issue with:
 1. Fork the repository
 2. Create a new branch: `git checkout -b feature/your-feature-name`
 3. Make your changes
-4. Test your changes thoroughly
+4. Add tests for your change, then run `npm test` and `npm run typecheck`
 5. Submit a pull request with a clear description of the changes
 
 ## Development Setup
@@ -45,14 +45,6 @@ npm install
 # Run locally
 npm run start
 ```
-
-## Working with KV Namespaces
-
-For rate limiting functionality, you'll need to set up a KV namespace:
-
-1. Create a KV namespace in the Cloudflare dashboard
-2. In your Worker settings, add a KV namespace binding with the variable name `RATE_LIMIT_STORE`
-3. For local development, add the binding to your wrangler.toml
 
 ## Coding Standards
 

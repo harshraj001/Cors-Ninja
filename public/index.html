@@ -256,18 +256,18 @@
             <div class="feature-card">
                 <div class="feature-icon">🔒</div>
                 <h3>Security Features</h3>
-                <p>Origin whitelisting, domain blacklisting, request validation, and header sanitization to keep your proxy secure.</p>
+                <p>A limit of 60 requests a minute per visitor, no access to private addresses, and no cookies passed in either direction.</p>
             </div>
             <div class="feature-card">
                 <div class="feature-icon">⚡</div>
                 <h3>Performance</h3>
-                <p>Response caching, header optimization, and connection pooling for lightning-fast responses from the edge.</p>
+                <p>Runs on Cloudflare's network, close to your visitors. Follows each API's own caching rules and never stores private responses.</p>
             </div>
         </section>
         
         <section id="usage">
             <h2>Usage Guide</h2>
-            <p>CORS Ninja proxy service is simple to use. Just prepend your API URL with our service URL, and we'll handle the CORS headers for you.</p>
+            <p>CORS Ninja proxy service is simple to use. Put your encoded API URL after <code>/proxy?url=</code>, and we'll handle the CORS headers for you.</p>
             
             <h3>Endpoints</h3>
             <table>
@@ -280,10 +280,10 @@
                 <tbody>
                     <tr>
                         <td class="endpoint">/</td>
-                        <td>Service information and documentation links</td>
+                        <td>This page</td>
                     </tr>
                     <tr>
-                        <td class="endpoint">/proxy?url=&lt;target-url&gt;</td>
+                        <td class="endpoint">/proxy?url=&lt;encoded-url&gt;</td>
                         <td>Main proxy endpoint for forwarding requests</td>
                     </tr>
                     <tr>
@@ -295,14 +295,18 @@
             
             <h3>Basic Example</h3>
             <p>To proxy a GET request:</p>
-            <pre><code>fetch('https://cors-ninja.harshraj864869.workers.dev/proxy?url=https://api.example.com/data')
+            <pre><code>const target = encodeURIComponent('https://api.example.com/data?page=2');
+
+fetch('https://cors-ninja.harshraj864869.workers.dev/proxy?url=' + target)
   .then(response => response.json())
   .then(data => console.log(data))
   .catch(error => console.error('Error:', error));</code></pre>
             
             <h3>POST Request Example</h3>
             <p>To send a POST request through the proxy:</p>
-            <pre><code>fetch('https://cors-ninja.harshraj864869.workers.dev/proxy?url=https://api.example.com/create', {
+            <pre><code>const target = encodeURIComponent('https://api.example.com/create');
+
+fetch('https://cors-ninja.harshraj864869.workers.dev/proxy?url=' + target, {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json'
@@ -318,7 +322,9 @@
             
             <h3>Usage with Axios</h3>
             <p>You can also use CORS Ninja with Axios:</p>
-            <pre><code>axios.get('https://cors-ninja.harshraj864869.workers.dev/proxy?url=https://api.example.com/data')
+            <pre><code>const target = encodeURIComponent('https://api.example.com/data');
+
+axios.get('https://cors-ninja.harshraj864869.workers.dev/proxy?url=' + target)
   .then(response => {
     console.log(response.data);
   })
@@ -335,22 +341,14 @@
             <h3>Default Configuration</h3>
             <pre><code>{
   "rateLimit": {
-    "requestsPerMinute": 60,
-    "enabled": true
+    "requestsPerMinute": 60
   },
   "security": {
     "allowedOrigins": ["*"],
-    "blockedDomains": [],
-    "enabledHeaderValidation": true,
-    "enabledUrlValidation": true
+    "blockedDomains": []
   },
   "cache": {
-    "enabled": true,
-    "maxAgeSeconds": 300
-  },
-  "monitoring": {
-    "enabled": true,
-    "logLevel": "info"
+    "defaultMaxAgeSeconds": 300
   }
 }</code></pre>
         </section>
@@ -401,9 +399,9 @@ cd cors-ninja</code></pre>
             
             <h3>For Deployers</h3>
             <ul>
-                <li>Update the <code>allowedOrigins</code> array to limit which origins can use your proxy</li>
-                <li>Add domains to the <code>blockedDomains</code> array to prevent proxying requests to sensitive domains</li>
-                <li>Configure rate limiting to prevent abuse</li>
+                <li>Set <code>ALLOWED_ORIGINS</code> in <code>wrangler.jsonc</code> to limit which sites can use your proxy</li>
+                <li>Add domains to <code>BLOCKED_DOMAINS</code> to prevent proxying requests to sensitive domains</li>
+                <li>Adjust <code>ratelimits</code> to suit your traffic</li>
                 <li>Use Cloudflare's security features for additional protection</li>
             </ul>
         </section>
