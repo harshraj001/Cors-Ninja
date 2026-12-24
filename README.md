@@ -8,7 +8,7 @@ A CORS proxy on Cloudflare Workers. Call any public API from the browser, with r
 [![License: MIT](https://img.shields.io/github/license/harshraj001/Cors-Ninja)](LICENSE)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-orange)](https://workers.cloudflare.com)
 
-**Try it in your browser:** https://cors-ninja.harshraj864869.workers.dev
+**Try it in your browser:** https://cors-ninja.project67.qzz.io
 
 The site sends your request with and without the proxy, shows both results, and gives you the code to copy.
 
@@ -18,7 +18,7 @@ Put the URL you want after `/proxy?url=`, encoded with `encodeURIComponent`:
 
 ```javascript
 const target = 'https://api.example.com/search?q=ninja&page=2';
-const response = await fetch(`https://cors-ninja.harshraj864869.workers.dev/proxy?url=${encodeURIComponent(target)}`);
+const response = await fetch(`https://cors-ninja.project67.qzz.io/proxy?url=${encodeURIComponent(target)}`);
 const data = await response.json();
 ```
 
@@ -27,7 +27,7 @@ An unencoded URL also works, but only if `url=` is the only parameter, because e
 Methods, headers and bodies are passed on as they are:
 
 ```javascript
-await fetch(`https://cors-ninja.harshraj864869.workers.dev/proxy?url=${encodeURIComponent('https://api.example.com/items')}`, {
+await fetch(`https://cors-ninja.project67.qzz.io/proxy?url=${encodeURIComponent('https://api.example.com/items')}`, {
 	method: 'POST',
 	headers: { 'Content-Type': 'application/json' },
 	body: JSON.stringify({ name: 'shuriken' }),
@@ -76,6 +76,8 @@ npx wrangler login
 npm run deploy
 ```
 
+Your copy gets a free `workers.dev` address. To use your own domain on Cloudflare, run `npx wrangler deploy --domain cors.your-domain.com` instead.
+
 Settings live in [`wrangler.jsonc`](wrangler.jsonc):
 
 | Setting | Example | Purpose |
@@ -96,7 +98,7 @@ npm run typecheck  # check the types
 
 After changing `wrangler.jsonc`, run `npm run cf-typegen`.
 
-Every push to `main` deploys by itself: Cloudflare runs the type check and tests, and only deploys if they pass. Other branches get their own preview.
+Every push to `main` deploys by itself: Cloudflare runs the type check and tests, and only runs `npm run deploy:live` if they pass. That script holds the address of the live site. Other branches get their own preview.
 
 ## License
 
