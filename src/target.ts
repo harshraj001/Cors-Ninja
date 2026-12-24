@@ -12,19 +12,39 @@ export class ProxyError extends Error {
 /** Private, loopback, link-local and other ranges that are not on the public internet. */
 const PRIVATE_IPV4 =
 	/^(0|10|127)\.|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\.|^192\.0\.0\.|^192\.168\.|^198\.1[89]\.|^(22[4-9]|2[345]\d)\./;
+const IPV4 = /^\d+\.\d+\.\d+\.\d+$/;
 const LOCAL_NAME = /(^|\.)(localhost|local|internal)$/;
 
 function isPrivateHost(host: string): boolean {
 	// The URL parser has already turned forms like 2130706433 or 0x7f.1 into 127.0.0.1
 	if (host.startsWith('[')) return !/^\[[23]/.test(host); // public IPv6 addresses all start with 2 or 3
-	return LOCAL_NAME.test(host) || PRIVATE_IPV4.test(host);
+	return LOCAL_NAME.test(host) || (IPV4.test(host) && PRIVATE_IPV4.test(host));
 }
 
-export function parseTarget(raw: string): URL {
+export function isIpAddress(host: string): boolean {
+	return host.startsWith('[') || IPV4.test(host);
+}
+
+/**
+ * Everything after ?url= when the URL was not encoded. Encoding escapes "://", so finding it means the rest of the query,
+ * including any "&", belongs to the target. Some encoders leave "://" alone, but they always escape "=" and "&".
+ */
+function unencodedTarget(search: string): string | undefined {
+	const rest = /^\?url=(https?:\/\/.*)$/i.exec(search)?.[1];
+	const isEncoded = rest && /%(3d|26)/i.test(rest) && !/[=&]/.test(rest);
+	return isEncoded ? undefined : rest;
+}
+
+/** Finds the target in the query string, forgiving a missing scheme and a URL that was encoded twice or not at all. */
+export function parseTarget(search: string): URL {
+	let target = unencodedTarget(search) ?? new URLSearchParams(search).get('url')?.trim();
+	if (!target) throw new ProxyError(400, 'Missing target URL. Use /proxy?url=https://example.com');
 	try {
-		return new URL(raw);
+		if (/^https?%3a/i.test(target)) target = decodeURIComponent(target);
+		if (!/^(https?:|[a-z][a-z\d+.-]*:\/\/)/i.test(target)) target = `https://${target.replace(/^\/\//, '')}`;
+		return new URL(target);
 	} catch {
-		throw new ProxyError(400, 'The url parameter is not a valid URL. Include https:// and encode it with encodeURIComponent().');
+		throw new ProxyError(400, 'The url parameter is not a valid URL. Encode it with encodeURIComponent().');
 	}
 }
 

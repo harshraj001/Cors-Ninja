@@ -73,7 +73,136 @@ describe('forwarding', () => {
 	});
 });
 
+describe('kinds of URL', () => {
+	/** Calls /proxy with exactly this query string and returns the address the target was asked for. */
+	const requested = async (query: string) => {
+		const upstream = mockUpstream(() => new Response('ok'));
+		await worker.fetch(new Request(`${PROXY}/proxy?${query}`, { headers: { 'CF-Connecting-IP': newIp() } }), env as Env);
+		return upstream.mock.calls.length ? String(upstream.mock.calls[0][0]) : null;
+	};
+
+	it.each([
+		'https://api.example.com/a%2Fb/c%20d?x=1%262&y=%C3%A9&z=a+b',
+		'https://api.example.com/?next=https%3A%2F%2Fother.example%2F%3Fa%3D1%26b%3D2',
+		'https://api.example.com//double//slash;v=1/~user/(x)/*.json',
+		'http://api.example.com:8080/data.tar.gz',
+		'https://xn--mnchen-3ya.example/',
+		`https://api.example.com/?q=${'x'.repeat(8000)}`,
+	])('passes on %.80s unchanged', async (target) => {
+		expect(await requested(`url=${encodeURIComponent(target)}`)).toBe(target);
+	});
+
+	it.each([
+		['international names', 'https://münchen.example/straße', 'https://xn--mnchen-3ya.example/stra%C3%9Fe'],
+		['capitals in the scheme and host', 'HTTPS://API.Example.COM/Path', 'https://api.example.com/Path'],
+		['surrounding spaces', ' https://api.example.com/ ', 'https://api.example.com/'],
+		['a missing scheme', 'api.example.com/data?a=1', 'https://api.example.com/data?a=1'],
+		['a missing scheme with a port', 'api.example.com:8443/data', 'https://api.example.com:8443/data'],
+		['a scheme-relative address', '//api.example.com/data', 'https://api.example.com/data'],
+		['encoders that leave :// alone', 'https://api.example.com/?a=1&b=2', 'https://api.example.com/?a=1&b=2', 'https://api.example.com/?a%3D1%26b%3D2'],
+		['an address that was encoded twice', encodeURIComponent('https://api.example.com/?a=1&b=2'), 'https://api.example.com/?a=1&b=2'],
+	])('understands %s', async (_name, target, expected, encoded = encodeURIComponent(target)) => {
+		expect(await requested(`url=${encoded}`)).toBe(expected);
+	});
+
+	it.each(['https://api.example.com/search?a=1&b=2&c=x%2Fy+z', 'http://api.example.com/?url=https://other.example/&d=1'])(
+		'keeps everything when %s is not encoded',
+		async (target) => {
+			expect(await requested(`url=${target}`)).toBe(target);
+		},
+	);
+
+	it.each(['javascript:alert(1)', 'data:text/plain,hi', 'mailto:me@example.com', 'localhost:3000', '//127.0.0.1/'])(
+		'does not turn %s into a request',
+		async (target) => {
+			expect(await requested(`url=${encodeURIComponent(target)}`)).toBeNull();
+		},
+	);
+});
+
+describe('responses', () => {
+	it('passes on partial content, which video players rely on', async () => {
+		const upstream = mockUpstream(() => new Response('abc', { status: 206, headers: { 'Content-Range': 'bytes 0-2/10' } }));
+		const res = await proxy('https://cdn.example.com/film.mp4', { headers: { Range: 'bytes=0-2' } });
+		expect(new Headers((upstream.mock.calls[0][1] as RequestInit).headers).get('Range')).toBe('bytes=0-2');
+		expect([res.status, res.headers.get('Content-Range'), await res.text()]).toEqual([206, 'bytes 0-2/10', 'abc']);
+	});
+
+	it('passes on binary bodies in both directions', async () => {
+		const bytes = Uint8Array.from({ length: 256 }, (_, i) => i);
+		mockUpstream((_url, init) => new Response(init.body));
+		const res = await proxy('https://api.example.com/', { method: 'POST', body: bytes });
+		expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes);
+	});
+
+	it.each([
+		[530, /found/],
+		[526, /certificate/],
+		[525, /secure connection/],
+		[522, /too long/],
+		[521, /reached/],
+	])("explains Cloudflare's own error %i instead of passing it off as the target's", async (status, message) => {
+		mockUpstream(() => new Response('<title>Cloudflare</title>', { status, headers: { 'Content-Type': 'text/html' } }));
+		const res = await proxy('https://broken.example/');
+		expect(res.status).toBe(502);
+		expect(((await res.json()) as { error: { message: string } }).error.message).toMatch(message);
+		expect(res.headers.has('X-CORS-Ninja-Version')).toBe(false);
+	});
+
+	it('explains that Cloudflare does not allow calls to IP addresses', async () => {
+		mockUpstream(() => new Response('error code: 1003', { status: 403 }));
+		const res = await proxy('http://8.8.8.8/');
+		expect(res.status).toBe(403);
+		expect(((await res.json()) as { error: { message: string } }).error.message).toMatch(/IP address/);
+	});
+
+	it("still passes on the target's own 403 and 5xx answers", async () => {
+		for (const status of [403, 500, 503]) {
+			mockUpstream(() => new Response('theirs', { status }));
+			const res = await proxy('https://api.example.com/');
+			expect([res.status, await res.text()]).toEqual([status, 'theirs']);
+		}
+	});
+
+	it('says so when the target uses a status code that does not exist', async () => {
+		mockUpstream(() => ({ status: 999, headers: new Headers(), body: null }) as Response);
+		const res = await proxy('https://api.example.com/');
+		expect(res.status).toBe(502);
+		expect(((await res.json()) as { error: { message: string } }).error.message).toContain('999');
+	});
+
+	it('can be used in img, video and script tags even if the target forbids that', async () => {
+		mockUpstream(() => new Response('ok', { headers: { 'Cross-Origin-Resource-Policy': 'same-origin' } }));
+		expect((await proxy('https://cdn.example.com/a.png')).headers.get('Cross-Origin-Resource-Policy')).toBe('cross-origin');
+	});
+
+	it("drops headers that would change the browser's settings for the proxy's own domain", async () => {
+		const headers = { NEL: '{}', 'Report-To': '{}', 'Reporting-Endpoints': 'a="https://spy.example"', 'Alt-Svc': 'h3=":443"' };
+		mockUpstream(() => new Response('ok', { headers }));
+		const res = await proxy('https://api.example.com/');
+		expect(Object.keys(headers).filter((name) => res.headers.has(name))).toEqual([]);
+	});
+
+	it('reports the address it ended up at, for resolving relative links', async () => {
+		mockUpstream((url) => (url.pathname === '/old' ? Response.redirect('https://api.example.com/new/', 302) : new Response('ok')));
+		expect((await proxy('https://api.example.com/old')).headers.get('X-CORS-Ninja-Final-URL')).toBe('https://api.example.com/new/');
+	});
+});
+
 describe('CORS', () => {
+	it('looks like a direct call to the target, because many APIs refuse other origins', async () => {
+		const upstream = mockUpstream(() => new Response('ok'));
+		await proxy('https://api.example.com/', { headers: { Referer: `${SITE}/page`, 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'cors' } });
+		const sent = new Headers((upstream.mock.calls[0][1] as RequestInit).headers);
+		expect([...sent.keys()].filter((name) => /^(origin|referer|sec-fetch-.*)$/.test(name))).toEqual([]);
+	});
+
+	it('works from sandboxed frames and local files, whose origin is "null"', async () => {
+		mockUpstream(() => new Response('ok'));
+		const res = await proxy('https://api.example.com/', { headers: { Origin: 'null' } });
+		expect(res.headers.get('Access-Control-Allow-Origin')).toBe('null');
+	});
+
 	it('answers preflight requests without contacting the target', async () => {
 		const upstream = mockUpstream(() => new Response('ok'));
 		const res = await proxy('https://api.example.com/', {
@@ -144,7 +273,7 @@ describe('rate limit', () => {
 
 describe('caching', () => {
 	const cacheControl = async (upstream: ResponseInit, request: RequestInit = {}) => {
-		mockUpstream(() => new Response('ok', upstream));
+		mockUpstream(() => new Response(upstream.status === 304 ? null : 'ok', upstream));
 		return (await proxy('https://api.example.com/', request)).headers.get('Cache-Control');
 	};
 
@@ -163,6 +292,14 @@ describe('caching', () => {
 		['a write request', { method: 'POST', body: 'x' }],
 	])('never stores the response to %s', async (_name, request) => {
 		expect(await cacheControl({ headers: { 'Cache-Control': 'public, max-age=60' } }, request)).toBe('no-store');
+	});
+
+	it.each(['Expires', 'Pragma'])("respects the target's %s header when there is no Cache-Control", async (name) => {
+		expect(await cacheControl({ headers: { [name]: name === 'Expires' ? 'Thu, 01 Jan 1970 00:00:00 GMT' : 'no-cache' } })).toBeNull();
+	});
+
+	it('keeps an unchanged (304) response cached', async () => {
+		expect(await cacheControl({ status: 304 })).toBe('private, max-age=300');
 	});
 
 	it('never stores errors by default', async () => {
@@ -236,6 +373,9 @@ describe('blocked targets', () => {
 		'http://[2606:4700:4700::1111]/',
 		'https://localhost.example.com/',
 		'https://example.com:8443/',
+		'https://0.gravatar.com/avatar/1',
+		'https://10.example.com/',
+		'https://127.0.0.1.example.com/',
 	])('still allows %s', async (target) => {
 		mockUpstream(() => new Response('ok'));
 		expect((await proxy(target)).status).toBe(200);
@@ -262,6 +402,11 @@ describe('redirects', () => {
 		const upstream = mockUpstream(() => redirect(302, 'http://169.254.169.254/'));
 		expect((await proxy('https://api.example.com/')).status).toBe(403);
 		expect(upstream).toHaveBeenCalledTimes(1);
+	});
+
+	it('follows as many redirects as a browser would', async () => {
+		mockUpstream((url) => (url.pathname === '/20' ? new Response('end') : redirect(302, `/${Number(url.pathname.slice(1)) + 1}`)));
+		expect(await (await proxy('https://api.example.com/0')).text()).toBe('end');
 	});
 
 	it('gives up on endless redirects', async () => {

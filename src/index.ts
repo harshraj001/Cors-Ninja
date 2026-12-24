@@ -5,21 +5,39 @@
  * @license MIT
  * @link https://github.com/harshraj001/Cors-Ninja
  */
-import { assertAllowed, parseTarget, ProxyError } from './target';
+import { assertAllowed, isIpAddress, parseTarget, ProxyError } from './target';
 
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 const METHODS = 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS';
-const MAX_REDIRECTS = 5;
+/** The same limit as browsers. */
+const MAX_REDIRECTS = 20;
 const CACHE_SECONDS = 300;
 /** Must match `ratelimits` in wrangler.jsonc, which is what enforces it. */
 const REQUESTS_PER_MINUTE = 60;
 
-/** Never sent to the target: connection details, the visitor's IP address and cookies. */
-const DROPPED_REQUEST_HEADERS = /^(host|connection|expect|cookie|cdn-loop|forwarded|true-client-ip|x-real-ip|x-forwarded-.*|cf-.*)$/;
+/**
+ * Never sent to the target: connection details, the visitor's IP address, cookies, and the headers that say which site
+ * the request came from, because many APIs refuse sites they don't know.
+ */
+const DROPPED_REQUEST_HEADERS =
+	/^(host|connection|upgrade|expect|cookie|origin|referer|sec-fetch-.*|cdn-loop|forwarded|true-client-ip|x-real-ip|x-forwarded-.*|cf-.*)$/;
 /** Never sent to the visitor: these would apply to the proxy's own domain rather than the target's. */
-const DROPPED_RESPONSE_HEADERS = /^(set-cookie|clear-site-data|strict-transport-security|content-security-policy.*|access-control-.*)$/;
+const DROPPED_RESPONSE_HEADERS =
+	/^(set-cookie|clear-site-data|strict-transport-security|content-security-policy.*|access-control-.*|alt-svc|nel|report-to|reporting-endpoints)$/;
 /** Request headers that suggest the response is personal, such as Authorization or X-API-Key. */
 const CREDENTIAL_HEADER = /auth|token|secret|session|api-?key/;
+
+/** Cloudflare's own answers when it can't reach a target. Passed on as they are, they would look like the target's. */
+const UNREACHABLE: Record<number, string> = {
+	520: 'The target sent an answer that makes no sense.',
+	521: 'The target could not be reached.',
+	522: 'The target took too long to answer.',
+	523: 'The target could not be reached.',
+	524: 'The target took too long to answer.',
+	525: 'A secure connection to the target could not be made.',
+	526: "The target's security certificate is not valid.",
+	530: 'The target could not be found. Check the address, or try again if the site is offline.',
+};
 
 interface Config {
 	allowedOrigins: string[];
@@ -91,8 +109,17 @@ async function assertWithinRateLimit(request: Request, env: Env): Promise<void> 
 	if (!success) throw new ProxyError(429, `Rate limit exceeded: ${REQUESTS_PER_MINUTE} requests per minute. Try again shortly.`);
 }
 
+/** Throws if the answer came from Cloudflare instead of the target, or can't be passed on. */
+async function assertUsable(response: Response, url: URL): Promise<void> {
+	const { status } = response;
+	if (UNREACHABLE[status]) throw new ProxyError(502, UNREACHABLE[status]);
+	if (status < 200 || status > 599) throw new ProxyError(502, `The target answered with status ${status}, which can't be passed on.`);
+	if (status === 403 && isIpAddress(url.hostname) && (await response.clone().text()).trim() === 'error code: 1003')
+		throw new ProxyError(403, "Cloudflare doesn't let the proxy call IP addresses. Use the site's name instead.");
+}
+
 /** Follows redirects by hand, because each new address has to pass the same checks as the first. */
-async function fetchTarget(target: URL, request: Request, proxyHost: string, config: Config): Promise<Response> {
+async function fetchTarget(target: URL, request: Request, proxyHost: string, config: Config): Promise<{ response: Response; finalUrl: URL }> {
 	let url = target;
 	let method = request.method;
 	let headers = filterHeaders(request.headers, DROPPED_REQUEST_HEADERS);
@@ -102,7 +129,10 @@ async function fetchTarget(target: URL, request: Request, proxyHost: string, con
 		assertAllowed(url, proxyHost, config.blockedDomains);
 		const response = await fetch(url.href, { method, headers, body, redirect: 'manual' });
 		const location = response.headers.get('Location');
-		if (![301, 302, 303, 307, 308].includes(response.status) || !location) return response;
+		if (![301, 302, 303, 307, 308].includes(response.status) || !location) {
+			await assertUsable(response, url);
+			return { response, finalUrl: url };
+		}
 
 		await response.body?.cancel();
 		const next = new URL(location, url);
@@ -118,10 +148,14 @@ async function fetchTarget(target: URL, request: Request, proxyHost: string, con
 	throw new ProxyError(502, `The target redirected more than ${MAX_REDIRECTS} times.`);
 }
 
-function cacheControl(request: Request, response: Response): string {
+/** Returns null to leave the target's older style of caching headers in charge. */
+function cacheControl(request: Request, response: Response): string | null {
 	const isRead = request.method === 'GET' || request.method === 'HEAD';
 	if (!isRead || hasCredentials(request.headers)) return 'no-store';
-	return response.headers.get('Cache-Control') ?? (response.ok ? `private, max-age=${CACHE_SECONDS}` : 'no-store');
+	const { headers, ok, status } = response;
+	if (headers.has('Cache-Control')) return headers.get('Cache-Control');
+	if (headers.has('Expires') || headers.has('Pragma')) return null;
+	return ok || status === 304 ? `private, max-age=${CACHE_SECONDS}` : 'no-store';
 }
 
 async function handleProxy(request: Request, url: URL, env: Env, config: Config): Promise<Response> {
@@ -132,14 +166,15 @@ async function handleProxy(request: Request, url: URL, env: Env, config: Config)
 	}
 	await assertWithinRateLimit(request, env);
 
-	const rawTarget = url.searchParams.get('url');
-	if (!rawTarget) throw new ProxyError(400, 'Missing target URL. Use /proxy?url=https://example.com');
-	const response = await fetchTarget(parseTarget(rawTarget), request, url.hostname, config);
+	const { response, finalUrl } = await fetchTarget(parseTarget(url.search), request, url.hostname, config);
 
 	const headers = filterHeaders(response.headers, DROPPED_RESPONSE_HEADERS);
-	headers.set('Cache-Control', cacheControl(request, response));
+	const caching = cacheControl(request, response);
+	if (caching) headers.set('Cache-Control', caching);
 	headers.set('Content-Security-Policy', 'sandbox'); // no scripts or forms if opened as a page on this domain
+	headers.set('Cross-Origin-Resource-Policy', 'cross-origin'); // lets img, video and script tags use the response
 	headers.set('X-CORS-Ninja-Version', VERSION);
+	headers.set('X-CORS-Ninja-Final-URL', finalUrl.href);
 	headers.set('X-CORS-Ninja-Processing-Time', `${Date.now() - startTime}ms`);
 	headers.set('Access-Control-Expose-Headers', [...headers.keys()].join(', '));
 	setCorsHeaders(headers, request);

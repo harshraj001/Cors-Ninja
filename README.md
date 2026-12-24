@@ -8,7 +8,9 @@ A CORS proxy on Cloudflare Workers. Call any public API from the browser, with r
 [![License: MIT](https://img.shields.io/github/license/harshraj001/Cors-Ninja)](LICENSE)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-orange)](https://workers.cloudflare.com)
 
-**Live:** https://cors-ninja.harshraj864869.workers.dev
+**Try it in your browser:** https://cors-ninja.harshraj864869.workers.dev
+
+The site sends your request with and without the proxy, shows both results, and gives you the code to copy.
 
 ## Usage
 
@@ -20,7 +22,7 @@ const response = await fetch(`https://cors-ninja.harshraj864869.workers.dev/prox
 const data = await response.json();
 ```
 
-Without the encoding, everything after the first `&` in your URL is lost.
+An unencoded URL also works, but only if `url=` is the only parameter, because everything after it is taken as the target.
 
 Methods, headers and bodies are passed on as they are:
 
@@ -34,17 +36,19 @@ await fetch(`https://cors-ninja.harshraj864869.workers.dev/proxy?url=${encodeURI
 
 | Endpoint | What it does |
 |---|---|
-| `/` | Landing page |
+| `/` | Website with the try-it tool |
 | `/proxy?url=<encoded-url>` | Fetches the URL and adds CORS headers |
 | `/config` | Shows the active configuration |
 
 ## What it does for you
 
 - **All methods:** GET, HEAD, POST, PUT, PATCH, DELETE and preflight OPTIONS. Your page can read every response header.
+- **Any file type:** responses arrive byte for byte, including streams, large downloads and the partial requests video players make.
+- **Redirects:** followed up to 20 times. The `X-CORS-Ninja-Final-URL` response header says where the request ended up.
 - **Rate limit:** 60 requests a minute per visitor, enforced by Cloudflare's rate limiter. It counts per Cloudflare location, so treat it as approximate.
-- **Safe caching:** follows the target's `Cache-Control`. If there is none, successful GETs are cached for 5 minutes in the visitor's browser only. Writes, and requests that carry credentials, are never stored.
+- **Safe caching:** follows the target's caching headers. If there are none, successful GETs are cached for 5 minutes in the visitor's browser only. Writes, and requests that carry credentials, are never stored.
 - **No private addresses:** localhost, private networks and cloud metadata addresses are refused, including when a redirect leads to one.
-- **Privacy:** cookies are dropped in both directions, and the visitor's IP address is not passed on.
+- **Privacy:** cookies are dropped in both directions, and the target doesn't see the visitor's IP address or the site they are on.
 - **No phishing pages:** proxied web pages are sandboxed, so they cannot run scripts or submit forms on the proxy's domain.
 
 Errors come back as JSON with CORS headers, so your page can read them:
@@ -52,9 +56,11 @@ Errors come back as JSON with CORS headers, so your page can read them:
 | Status | Meaning |
 |---|---|
 | 400 | The `url` parameter is missing or invalid |
-| 403 | The target or your origin is not allowed |
+| 403 | The target or your origin is not allowed, or the target is an IP address |
 | 429 | Rate limit reached |
-| 502 | The target could not be reached, or redirected too many times |
+| 502 | The target could not be reached. The message says why: for example not found, too slow or an invalid certificate |
+
+What can't work: IP addresses as targets (Cloudflare refuses them), sites that need login cookies, and WebSockets.
 
 > **Don't send real secrets through a proxy you don't run.** Whoever runs it could read them. For anything beyond testing, deploy your own.
 
