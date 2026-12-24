@@ -1,436 +1,346 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CORS Ninja - A Powerful CORS Proxy Service</title>
-    <meta name="description" content="CORS Ninja is a powerful CORS proxy service built with Cloudflare Workers that enables cross-origin requests for any API endpoint.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --primary-color: #4F46E5;
-            --primary-dark: #4338CA;
-            --secondary-color: #10B981;
-            --dark-color: #1F2937;
-            --light-color: #F9FAFB;
-            --gray-color: #6B7280;
-            --border-color: #E5E7EB;
-        }
-        
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-        
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', sans-serif;
-            line-height: 1.6;
-            color: var(--dark-color);
-            background-color: var(--light-color);
-        }
-        
-        header {
-            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
-            color: white;
-            padding: 2rem 0;
-            text-align: center;
-        }
-        
-        .container {
-            width: 100%;
-            max-width: 1100px;
-            margin: 0 auto;
-            padding: 0 1.5rem;
-        }
-        
-        .hero-section {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 2rem 0;
-        }
-        
-        h1 {
-            font-size: 2.5rem;
-            margin-bottom: 1rem;
-            font-weight: 700;
-        }
-        
-        h2 {
-            font-size: 1.8rem;
-            margin: 2rem 0 1rem;
-            font-weight: 600;
-            color: var(--primary-color);
-        }
-        
-        h3 {
-            font-size: 1.3rem;
-            margin: 1.5rem 0 0.8rem;
-            font-weight: 600;
-            color: var(--dark-color);
-        }
-        
-        p {
-            margin-bottom: 1rem;
-        }
-        
-        .badge {
-            display: inline-block;
-            padding: 0.25rem 0.75rem;
-            border-radius: 9999px;
-            font-size: 0.875rem;
-            font-weight: 500;
-            margin: 0.25rem;
-            background-color: var(--primary-color);
-            color: white;
-        }
-        
-        .features {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
-            margin: 3rem 0;
-        }
-        
-        .feature-card {
-            background-color: white;
-            border-radius: 8px;
-            padding: 1.5rem;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-            border: 1px solid var(--border-color);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-        
-        .feature-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
-        }
-        
-        .feature-icon {
-            font-size: 2rem;
-            margin-bottom: 1rem;
-            color: var(--primary-color);
-        }
-        
-        pre, code {
-            font-family: 'Courier New', Courier, monospace;
-            background-color: #F3F4F6;
-            border-radius: 6px;
-        }
-        
-        pre {
-            padding: 1rem;
-            overflow-x: auto;
-            margin-bottom: 1.5rem;
-            border: 1px solid var(--border-color);
-        }
-        
-        code {
-            padding: 0.2rem 0.4rem;
-            font-size: 0.9em;
-        }
-        
-        .cta-button {
-            display: inline-block;
-            padding: 0.8rem 1.5rem;
-            background-color: var(--secondary-color);
-            color: white;
-            text-decoration: none;
-            border-radius: 6px;
-            font-weight: 500;
-            margin-top: 1rem;
-            transition: background-color 0.3s ease;
-        }
-        
-        .cta-button:hover {
-            background-color: #0CA678;
-        }
-        
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 1.5rem 0;
-        }
-        
-        th, td {
-            border: 1px solid var(--border-color);
-            padding: 0.75rem;
-            text-align: left;
-        }
-        
-        th {
-            background-color: #F3F4F6;
-            font-weight: 600;
-        }
-        
-        tr:nth-child(even) {
-            background-color: #F9FAFB;
-        }
-        
-        .endpoint {
-            font-weight: 600;
-            color: var(--primary-color);
-        }
-        
-        footer {
-            background-color: var(--dark-color);
-            color: white;
-            padding: 2rem 0;
-            margin-top: 3rem;
-        }
-        
-        .footer-content {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-        }
-        
-        .footer-section {
-            flex: 1;
-            min-width: 250px;
-            margin-bottom: 1.5rem;
-        }
-        
-        .social-links a {
-            color: white;
-            margin-right: 1rem;
-            text-decoration: none;
-        }
-        
-        .social-links a:hover {
-            text-decoration: underline;
-        }
-        
-        .copyright {
-            text-align: center;
-            margin-top: 2rem;
-            padding-top: 1rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        
-        @media (max-width: 768px) {
-            h1 {
-                font-size: 2rem;
-            }
-            h2 {
-                font-size: 1.5rem;
-            }
-            .features {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
-</head>
-<body>
-    <header>
-        <div class="container">
-            <h1>CORS Ninja</h1>
-            <p>A powerful CORS proxy service built with Cloudflare Workers</p>
-            <div class="badges">
-                <span class="badge">Cross-Origin</span>
-                <span class="badge">API Proxy</span>
-                <span class="badge">Cloudflare Workers</span>
-                <span class="badge">Rate Limiting</span>
-                <span class="badge">Security</span>
-            </div>
-        </div>
-    </header>
-    
-    <main class="container">
-        <section class="hero-section">
-            <h2>Eliminate CORS Issues Instantly</h2>
-            <p>CORS Ninja is a lightweight, fast, and secure proxy service that enables cross-origin requests to any API endpoint with minimal configuration.</p>
-            <a href="https://github.com/harshraj001/Cors-Ninja" class="cta-button">View on GitHub</a>
-        </section>
-        
-        <section class="features">
-            <div class="feature-card">
-                <div class="feature-icon">🔄</div>
-                <h3>Full CORS Support</h3>
-                <p>Enables cross-origin requests for any API endpoint with all HTTP methods (GET, POST, PUT, DELETE, PATCH, OPTIONS).</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">🔒</div>
-                <h3>Security Features</h3>
-                <p>A limit of 60 requests a minute per visitor, no access to private addresses, and no cookies passed in either direction.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">⚡</div>
-                <h3>Performance</h3>
-                <p>Runs on Cloudflare's network, close to your visitors. Follows each API's own caching rules and never stores private responses.</p>
-            </div>
-        </section>
-        
-        <section id="usage">
-            <h2>Usage Guide</h2>
-            <p>CORS Ninja proxy service is simple to use. Put your encoded API URL after <code>/proxy?url=</code>, and we'll handle the CORS headers for you.</p>
-            
-            <h3>Endpoints</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Endpoint</th>
-                        <th>Description</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td class="endpoint">/</td>
-                        <td>This page</td>
-                    </tr>
-                    <tr>
-                        <td class="endpoint">/proxy?url=&lt;encoded-url&gt;</td>
-                        <td>Main proxy endpoint for forwarding requests</td>
-                    </tr>
-                    <tr>
-                        <td class="endpoint">/config</td>
-                        <td>View current configuration</td>
-                    </tr>
-                </tbody>
-            </table>
-            
-            <h3>Basic Example</h3>
-            <p>To proxy a GET request:</p>
-            <pre><code>const target = encodeURIComponent('https://api.example.com/data?page=2');
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- This page shows responses from any site, so nothing but its own script may run. -->
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="default-src 'self'; connect-src *; img-src 'self' blob:; media-src blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'"
+		/>
+		<title>CORS Ninja: call any API from the browser</title>
+		<meta name="description" content="A free, open-source CORS proxy on Cloudflare Workers. Try it on any URL and copy the code." />
+		<meta name="theme-color" content="#ffffff" />
+		<meta property="og:title" content="CORS Ninja" />
+		<meta property="og:description" content="Call any API from the browser. Try it on any URL and copy the code." />
+		<meta property="og:image" content="https://cors-ninja.harshraj864869.workers.dev/corsbanner.jpeg" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;600&display=swap"
+		/>
+		<link rel="stylesheet" href="/style.css" />
+		<script src="/theme.js"></script>
+		<script src="/app.js" defer></script>
+	</head>
+	<body>
+		<header class="top">
+			<div class="wrap">
+				<a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34" />CORS Ninja</a>
+				<nav id="menu" aria-label="Main">
+					<a href="#how">How it works</a>
+					<a href="#works">What works</a>
+					<a href="#errors">Errors</a>
+					<a href="#deploy">Run your own</a>
+					<a class="github" href="https://github.com/harshraj001/Cors-Ninja" target="_blank" rel="noopener">
+						<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+							<path
+								fill="currentColor"
+								d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+							/>
+						</svg>
+						GitHub<span class="hidden"> (opens in a new tab)</span>
+					</a>
+				</nav>
+				<button type="button" class="theme-button" aria-label="Dark mode" aria-pressed="false">
+					<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+						<path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+						<g class="sun">
+							<circle cx="12" cy="12" r="4.5" />
+							<path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
+						</g>
+					</svg>
+				</button>
+				<a class="button" href="#try">Open the tool</a>
+				<button type="button" class="menu-button" aria-expanded="false" aria-controls="menu">
+					<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+						<path d="M3 6h18" />
+						<path d="M3 12h18" />
+						<path d="M3 18h18" />
+					</svg>
+					<span class="hidden">Menu</span>
+				</button>
+			</div>
+		</header>
 
-fetch('https://cors-ninja.harshraj864869.workers.dev/proxy?url=' + target)
-  .then(response => response.json())
-  .then(data => console.log(data))
-  .catch(error => console.error('Error:', error));</code></pre>
-            
-            <h3>POST Request Example</h3>
-            <p>To send a POST request through the proxy:</p>
-            <pre><code>const target = encodeURIComponent('https://api.example.com/create');
+		<main>
+			<div class="hero">
+				<svg class="traces" viewBox="0 0 1200 420" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+					<path d="M1200 60h-150l-56 56H880M1200 250h-90l-50-50M960 420v-50l40-40h200" />
+					<circle cx="880" cy="116" r="7" /><circle cx="1060" cy="200" r="7" />
+				</svg>
+				<div class="wrap">
+					<div class="pitch">
+						<h1>Call any API from the browser</h1>
+						<p>
+							Browsers stop your page from reading sites that haven't allowed it. CORS Ninja fetches any public URL for you and adds the missing
+							permission.
+						</p>
+						<div class="actions">
+							<button type="button" class="button bright" id="try-now">Try now</button>
+							<span>Free, no key, no sign-up</span>
+						</div>
+					</div>
+					<svg class="ninja" id="ninja" viewBox="0 0 360 270" aria-hidden="true">
+						<path class="cloth" d="M20 290c2-58 46-88 104-94h112c58 6 102 36 104 94z" />
+						<path class="fold" d="M132 238c24 12 72 12 96 0" />
+						<g class="head">
+							<path class="cloth tail" d="M262 82c18-42 54-58 92-72 2 40-22 72-84 86z" />
+							<path class="cloth tail" d="M266 92c36-8 66 6 84 36-32 8-62-2-86-28z" />
+							<path class="cloth" d="M180 14c56 0 92 42 92 98s-40 102-92 102-92-46-92-102 36-98 92-98z" />
+							<path class="fold" d="M266 84c-44-26-116-30-166-10M262 66c-34-18-82-24-124-16M118 178c34 22 90 22 124 0" />
+							<circle class="cloth" cx="268" cy="88" r="11" />
+							<path class="slit" d="M100 104c46-10 114-10 160 0 0 34-34 54-80 54s-80-20-80-54z" />
+							<g class="eyes" id="eyes">
+								<ellipse cx="146" cy="130" rx="10" ry="14" />
+								<ellipse cx="214" cy="130" rx="10" ry="14" />
+								<circle class="glint" cx="150" cy="125" r="3.5" />
+								<circle class="glint" cx="218" cy="125" r="3.5" />
+							</g>
+							<path class="smile" d="M128 136c8-16 28-16 36 0M196 136c8-16 28-16 36 0" />
+							<path class="lids" d="M94 96h172v10l-74 18-12-6-12 6-74-18z" />
+						</g>
+					</svg>
+				</div>
+			</div>
 
-fetch('https://cors-ninja.harshraj864869.workers.dev/proxy?url=' + target, {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    title: 'My Title',
-    body: 'This is the content',
-    userId: 1
-  })
-})
-.then(response => response.json())
-.then(data => console.log(data));</code></pre>
-            
-            <h3>Usage with Axios</h3>
-            <p>You can also use CORS Ninja with Axios:</p>
-            <pre><code>const target = encodeURIComponent('https://api.example.com/data');
+			<section class="wrap bench" id="try" aria-label="Try it">
+				<svg class="hands" viewBox="0 0 360 40" aria-hidden="true">
+					<path d="M46 38c-10 0-14-6-14-16C32 10 42 4 58 4s28 6 28 18c0 10-4 16-14 16z" />
+					<path d="M288 38c-10 0-14-6-14-16 0-12 12-18 28-18s26 6 26 18c0 10-4 16-14 16z" />
+					<path class="fold" d="M51 24v12M66 24v12M293 24v12M308 24v12" />
+				</svg>
 
-axios.get('https://cors-ninja.harshraj864869.workers.dev/proxy?url=' + target)
-  .then(response => {
-    console.log(response.data);
-  })
-  .catch(error => {
-    console.error('Error:', error);
-  });</code></pre>
-        </section>
-        
-        <section id="configuration">
-            <h2>Configuration</h2>
-            <p>CORS Ninja comes with default configuration settings that work well for most use cases, but you can view the current configuration by visiting:</p>
-            <pre><code>https://cors-ninja.harshraj864869.workers.dev/config</code></pre>
-            
-            <h3>Default Configuration</h3>
-            <pre><code>{
-  "rateLimit": {
-    "requestsPerMinute": 60
-  },
-  "security": {
-    "allowedOrigins": ["*"],
-    "blockedDomains": []
-  },
-  "cache": {
-    "defaultMaxAgeSeconds": 300
-  }
-}</code></pre>
-        </section>
-        
-        <section id="deployment">
-            <h2>Deploy Your Own Instance</h2>
-            <p>If you'd like to run your own instance of CORS Ninja, follow these steps:</p>
-            
-            <h3>Prerequisites</h3>
-            <ul>
-                <li>Node.js installed</li>
-                <li>Wrangler CLI installed</li>
-                <li>A Cloudflare account</li>
-            </ul>
-            
-            <h3>Deployment Steps</h3>
-            <ol>
-                <li>Clone the repository:
-                    <pre><code>git clone https://github.com/harshraj001/Cors-Ninja.git
-cd cors-ninja</code></pre>
-                </li>
-                <li>Install dependencies:
-                    <pre><code>npm install</code></pre>
-                </li>
-                <li>Authenticate with Cloudflare:
-                    <pre><code>npx wrangler login</code></pre>
-                </li>
-                <li>Deploy to Cloudflare Workers:
-                    <pre><code>npm run deploy</code></pre>
-                </li>
-            </ol>
-            
-            <p>Your CORS Ninja proxy will be deployed to a URL like:
-                <code>https://&lt;your-worker-name&gt;.&lt;your-account&gt;.workers.dev</code>
-            </p>
-        </section>
-        
-        <section id="security">
-            <h2>Security Considerations</h2>
-            <p>When using or deploying CORS Ninja, consider the following security best practices:</p>
-            
-            <h3>For Users</h3>
-            <ul>
-                <li>Avoid sending sensitive data through public proxy services</li>
-                <li>Consider deploying your own instance for production use</li>
-                <li>Use HTTPS for all requests</li>
-            </ul>
-            
-            <h3>For Deployers</h3>
-            <ul>
-                <li>Set <code>ALLOWED_ORIGINS</code> in <code>wrangler.jsonc</code> to limit which sites can use your proxy</li>
-                <li>Add domains to <code>BLOCKED_DOMAINS</code> to prevent proxying requests to sensitive domains</li>
-                <li>Adjust <code>ratelimits</code> to suit your traffic</li>
-                <li>Use Cloudflare's security features for additional protection</li>
-            </ul>
-        </section>
-    </main>
-    
-    <footer>
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <h3>CORS Ninja</h3>
-                    <p>A powerful CORS proxy service built with Cloudflare Workers.</p>
-                </div>
-                <div class="footer-section">
-                    <h3>Links</h3>
-                    <p><a href="https://github.com/harshraj001/Cors-Ninja" style="color: white;">GitHub Repository</a></p>
-                    <p><a href="https://cors-ninja.harshraj864869.workers.dev" style="color: white;">Live Demo</a></p>
-                </div>
-                <div class="footer-section">
-                    <h3>Contact</h3>
-                    <p>Have questions or feedback? Open an issue on GitHub.</p>
-                    <div class="social-links">
-                        <a href="https://github.com/harshraj001">GitHub</a>
-                    </div>
-                </div>
-            </div>
-            <div class="copyright">
-                <p>&copy; 2025 CORS Ninja by Harsh Raj. Licensed under MIT.</p>
-            </div>
-        </div>
-    </footer>
-</body>
+				<form id="request" novalidate>
+					<div class="bar">
+						<label class="hidden" for="method">Method</label>
+						<select id="method">
+							<option>GET</option>
+							<option>POST</option>
+							<option>PUT</option>
+							<option>PATCH</option>
+							<option>DELETE</option>
+							<option>HEAD</option>
+						</select>
+						<label class="hidden" for="url">URL to call</label>
+						<input
+							id="url"
+							type="text"
+							inputmode="url"
+							placeholder="https://api.example.com/data"
+							autocomplete="off"
+							autocapitalize="off"
+							spellcheck="false"
+							aria-describedby="form-error"
+						/>
+						<button type="submit" class="button" id="send">Send</button>
+					</div>
+					<p class="error" id="form-error" role="alert" hidden></p>
+
+					<div class="tabs" role="group" aria-label="Request options">
+						<button type="button" data-option="examples" aria-pressed="true">Examples</button>
+						<button type="button" data-option="headers" aria-pressed="false">Headers <span id="header-count"></span></button>
+						<button type="button" data-option="body" aria-pressed="false">Body</button>
+					</div>
+					<div class="option examples" id="option-examples">
+						<button type="button" data-example="json">JSON</button>
+						<button type="button" data-example="image">Image</button>
+						<button type="button" data-example="video">Video</button>
+						<button type="button" data-example="page">Web page</button>
+						<button type="button" data-example="post">POST</button>
+						<button type="button" data-example="private">Private address</button>
+					</div>
+					<div class="option" id="option-headers" hidden>
+						<label for="headers">One header per line. Don't use real keys here, because whoever runs a proxy could read them.</label>
+						<textarea id="headers" rows="4" spellcheck="false" placeholder="Accept: application/json"></textarea>
+					</div>
+					<div class="option" id="option-body" hidden>
+						<label for="body">Sent with POST, PUT, PATCH and DELETE.</label>
+						<textarea id="body" rows="4" spellcheck="false" placeholder='{ "name": "shuriken" }'></textarea>
+					</div>
+				</form>
+
+				<ol class="routes" aria-live="polite">
+					<li id="direct" data-state="idle">
+						<strong>Without the proxy</strong>
+						<span class="track" aria-hidden="true"><span class="gate"></span></span>
+						<span class="outcome">Your browser asks the site itself.</span>
+					</li>
+					<li id="proxied" data-state="idle">
+						<strong>With CORS Ninja</strong>
+						<span class="track" aria-hidden="true"><span class="gate"></span></span>
+						<span class="outcome">The proxy asks the site for you.</span>
+					</li>
+				</ol>
+
+				<div class="panes">
+					<section class="pane" aria-labelledby="response-title">
+						<span class="progress" id="progress" aria-hidden="true"></span>
+						<div class="pane-head">
+							<h2 id="response-title">Response</h2>
+							<p id="summary" role="status"></p>
+						</div>
+						<div class="tabs" role="group" aria-label="Show">
+							<button type="button" data-view="body" aria-pressed="true">Body</button>
+							<button type="button" data-view="headers" aria-pressed="false">Headers</button>
+							<a id="save" hidden>Save file</a>
+						</div>
+						<div class="output" id="view-body" tabindex="0" role="region" aria-label="Response body"><p>Press Send or pick an example.</p></div>
+						<div class="output" id="view-headers" tabindex="0" role="region" aria-label="Response headers" hidden></div>
+					</section>
+
+					<section class="pane code" aria-labelledby="code-title">
+						<div class="pane-head">
+							<h2 id="code-title">Code</h2>
+							<button type="button" class="copy" data-copy="code">Copy</button>
+						</div>
+						<div class="tabs" role="group" aria-label="Library">
+							<button type="button" data-library="fetch" aria-pressed="true">fetch</button>
+							<button type="button" data-library="axios" aria-pressed="false">axios</button>
+						</div>
+						<div class="output" tabindex="0" role="region" aria-label="Code"><pre id="code"></pre></div>
+					</section>
+				</div>
+				<noscript><p class="error">The tool needs JavaScript. You can still call /proxy?url= followed by an encoded URL.</p></noscript>
+			</section>
+
+			<section class="wrap" id="how">
+				<h2>What happens to your request</h2>
+				<ol class="steps">
+					<li>
+						<h3>Your page asks the proxy</h3>
+						<ul>
+							<li><b>GET</b> /proxy?url=https%3A%2F%2Fapi…</li>
+							<li>Authorization: Bearer 8f2c…</li>
+							<li>Origin: https://your-site.com</li>
+							<li>Cookie: session=41ab…</li>
+						</ul>
+						<p>Use fetch, axios or anything else. Only the address changes.</p>
+					</li>
+					<li>
+						<h3>The proxy asks the API</h3>
+						<ul>
+							<li><b>GET</b> /data</li>
+							<li>Authorization: Bearer 8f2c…</li>
+							<li class="gone"><span class="hidden">Removed: </span><s>Origin: https://your-site.com</s></li>
+							<li class="gone"><span class="hidden">Removed: </span><s>Cookie: session=41ab…</s></li>
+						</ul>
+						<p>The API sees a plain request, without your visitor's cookies, IP address or the site they're on.</p>
+					</li>
+					<li>
+						<h3>Your page gets the answer</h3>
+						<ul>
+							<li><b>200</b> OK</li>
+							<li>Content-Type: application/json</li>
+							<li class="new"><span class="hidden">Added: </span>Access-Control-Allow-Origin: https://your-site.com</li>
+							<li class="gone"><span class="hidden">Removed: </span><s>Set-Cookie: tracker=93d0…</s></li>
+						</ul>
+						<p>The added line is the permission browsers look for. The content isn't changed.</p>
+					</li>
+				</ol>
+			</section>
+
+			<section class="wrap" id="works">
+				<h2>What works, and what doesn't</h2>
+				<div class="works">
+					<dl>
+						<div>
+							<dt>Files</dt>
+							<dd>Every type, byte for byte. Tested with 105 file extensions, including JSON, images, video, fonts and archives.</dd>
+						</div>
+						<div>
+							<dt>URLs</dt>
+							<dd>Any public http or https address, with any port or an international name. It still works if you forget to encode it.</dd>
+						</div>
+						<div>
+							<dt>Methods</dt>
+							<dd>GET, HEAD, POST, PUT, PATCH and DELETE, with your headers, forms and file uploads.</dd>
+						</div>
+						<div>
+							<dt>Streaming</dt>
+							<dd>Event streams and big downloads arrive as they're sent, and video players can skip ahead.</dd>
+						</div>
+						<div>
+							<dt>Redirects</dt>
+							<dd>Followed up to 20 times, like a browser. <code>X-CORS-Ninja-Final-URL</code> says where it ended.</dd>
+						</div>
+						<div>
+							<dt>Caching</dt>
+							<dd>The API's own rules apply. If it has none, the browser keeps a successful GET for 5 minutes.</dd>
+						</div>
+					</dl>
+					<aside>
+						<h3>Not possible</h3>
+						<ul>
+							<li><b>More than 60 requests a minute.</b> The limit is per visitor and approximate.</li>
+							<li><b>Localhost and private networks.</b> They're refused, even through a redirect.</li>
+							<li><b>Bare IP addresses.</b> Cloudflare only lets the proxy call sites by name.</li>
+							<li><b>Sites that need login cookies.</b> Cookies never pass through.</li>
+						</ul>
+					</aside>
+				</div>
+			</section>
+
+			<section class="wrap" id="errors">
+				<h2>When something goes wrong</h2>
+				<p>Errors come back as JSON your page can read. The current settings are at <a href="/config" target="_blank" rel="noopener">/config</a>.</p>
+				<ul class="errors">
+					<li>
+						<b>400</b>
+						<span>The URL is missing or isn't valid.</span>
+					</li>
+					<li>
+						<b>403</b>
+						<span>The address, or the site calling the proxy, isn't allowed.</span>
+						<button type="button" class="copy" data-example="private">Show me</button>
+					</li>
+					<li>
+						<b>429</b>
+						<span>Too many requests. Wait a minute and try again.</span>
+					</li>
+					<li>
+						<b>502</b>
+						<span>The site couldn't be reached. The message says why.</span>
+						<button type="button" class="copy" data-example="missing">Show me</button>
+					</li>
+				</ul>
+			</section>
+
+			<section class="own" id="deploy">
+				<div class="wrap">
+					<div>
+						<h2>Run your own</h2>
+						<p>For a real app, use your own copy. Nobody else can read its traffic or use up its limit.</p>
+						<p>You need Node.js 22.19 or newer and a free Cloudflare account.</p>
+					</div>
+					<div class="terminal">
+						<div class="pane-head">
+							<h3>Terminal</h3>
+							<button type="button" class="copy" data-copy="commands">Copy</button>
+						</div>
+						<pre id="commands">git clone https://github.com/harshraj001/Cors-Ninja.git
+cd Cors-Ninja
+npm install
+npx wrangler login
+npm run deploy</pre>
+						<p>
+							Then set <code>ALLOWED_ORIGINS</code> to your site in <code>wrangler.jsonc</code>. The
+							<a href="https://github.com/harshraj001/Cors-Ninja#deploy-your-own" target="_blank" rel="noopener">README</a> covers the rest.
+						</p>
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<footer>
+			<div class="wrap">
+				<span>Made by <a href="https://github.com/harshraj001" target="_blank" rel="noopener">Harsh Raj</a></span>
+				<a href="https://github.com/harshraj001/Cors-Ninja" target="_blank" rel="noopener">Source code</a>
+				<a href="https://github.com/harshraj001/Cors-Ninja/issues" target="_blank" rel="noopener">Report a problem</a>
+				<a href="https://github.com/harshraj001/Cors-Ninja/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>
+			</div>
+		</footer>
+	</body>
 </html>

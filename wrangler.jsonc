@@ -3,7 +3,8 @@
 	"name": "cors-ninja",
 	"main": "src/index.ts",
 	"compatibility_date": "2025-04-16",
-	"compatibility_flags": ["nodejs_compat"],
+	// The second flag lets the proxy reach other Workers on the same account
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 	"assets": {
 		"binding": "ASSETS",
 		"directory": "./public"
