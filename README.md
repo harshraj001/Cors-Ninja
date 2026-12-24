@@ -73,12 +73,20 @@ git clone https://github.com/harshraj001/Cors-Ninja.git
 cd Cors-Ninja
 npm install
 npx wrangler login
+```
+
+Then choose your address in [`wrangler.jsonc`](wrangler.jsonc), because it still holds the one of this site:
+
+- **Free `workers.dev` address:** delete the `routes` line and set `workers_dev` to `true`.
+- **Your own domain on Cloudflare:** replace `cors-ninja.project67.qzz.io` in `routes`.
+
+Now deploy it:
+
+```bash
 npm run deploy
 ```
 
-Your copy gets a free `workers.dev` address. To use your own domain on Cloudflare, run `npx wrangler deploy --domain cors.your-domain.com` instead.
-
-Settings live in [`wrangler.jsonc`](wrangler.jsonc):
+The other settings are in the same file:
 
 | Setting | Example | Purpose |
 |---|---|---|
@@ -98,7 +106,7 @@ npm run typecheck  # check the types
 
 After changing `wrangler.jsonc`, run `npm run cf-typegen`.
 
-Every push to `main` deploys by itself: Cloudflare runs the type check and tests, and only runs `npm run deploy:live` if they pass. That script holds the address of the live site. Other branches get their own preview.
+Every push to `main` deploys by itself: Cloudflare runs the type check and tests, and only deploys if they pass. Other branches get their own preview.
 
 ## License
 

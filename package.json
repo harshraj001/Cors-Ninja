@@ -4,7 +4,6 @@
 	"private": true,
 	"scripts": {
 		"deploy": "wrangler deploy",
-		"deploy:live": "wrangler deploy --domain cors-ninja.project67.qzz.io",
 		"dev": "wrangler dev",
 		"start": "wrangler dev",
 		"test": "vitest run",
