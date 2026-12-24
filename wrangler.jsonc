@@ -5,6 +5,10 @@
 	"compatibility_date": "2025-04-16",
 	// The second flag lets the proxy reach other Workers on the same account
 	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	// Address of the live site. For your own copy, put your domain here, or delete "routes" and
+	// set "workers_dev" to true to get a free workers.dev address.
+	"routes": [{ "pattern": "cors-ninja.project67.qzz.io", "custom_domain": true }],
+	"workers_dev": false,
 	"assets": {
 		"binding": "ASSETS",
 		"directory": "./public"

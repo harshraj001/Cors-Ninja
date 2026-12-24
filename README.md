@@ -8,7 +8,7 @@ A CORS proxy on Cloudflare Workers. Call any public API from the browser, with r
 [![License: MIT](https://img.shields.io/github/license/harshraj001/Cors-Ninja)](LICENSE)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-orange)](https://workers.cloudflare.com)
 
-**Try it in your browser:** https://cors-ninja.harshraj864869.workers.dev
+**Try it in your browser:** https://cors-ninja.project67.qzz.io
 
 The site sends your request with and without the proxy, shows both results, and gives you the code to copy.
 
@@ -18,7 +18,7 @@ Put the URL you want after `/proxy?url=`, encoded with `encodeURIComponent`:
 
 ```javascript
 const target = 'https://api.example.com/search?q=ninja&page=2';
-const response = await fetch(`https://cors-ninja.harshraj864869.workers.dev/proxy?url=${encodeURIComponent(target)}`);
+const response = await fetch(`https://cors-ninja.project67.qzz.io/proxy?url=${encodeURIComponent(target)}`);
 const data = await response.json();
 ```
 
@@ -27,7 +27,7 @@ An unencoded URL also works, but only if `url=` is the only parameter, because e
 Methods, headers and bodies are passed on as they are:
 
 ```javascript
-await fetch(`https://cors-ninja.harshraj864869.workers.dev/proxy?url=${encodeURIComponent('https://api.example.com/items')}`, {
+await fetch(`https://cors-ninja.project67.qzz.io/proxy?url=${encodeURIComponent('https://api.example.com/items')}`, {
 	method: 'POST',
 	headers: { 'Content-Type': 'application/json' },
 	body: JSON.stringify({ name: 'shuriken' }),
@@ -73,10 +73,20 @@ git clone https://github.com/harshraj001/Cors-Ninja.git
 cd Cors-Ninja
 npm install
 npx wrangler login
+```
+
+Then choose your address in [`wrangler.jsonc`](wrangler.jsonc), because it still holds the one of this site:
+
+- **Free `workers.dev` address:** delete the `routes` line and set `workers_dev` to `true`.
+- **Your own domain on Cloudflare:** replace `cors-ninja.project67.qzz.io` in `routes`.
+
+Now deploy it:
+
+```bash
 npm run deploy
 ```
 
-Settings live in [`wrangler.jsonc`](wrangler.jsonc):
+The other settings are in the same file:
 
 | Setting | Example | Purpose |
 |---|---|---|
