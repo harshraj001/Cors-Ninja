@@ -302,6 +302,14 @@ describe('caching', () => {
 		expect(await cacheControl({ status: 304 })).toBe('private, max-age=300');
 	});
 
+	it.each([
+		['its own rules', { 'Cache-Control': 'public, max-age=60' }, 'public, max-age=60, no-transform'],
+		['no rules', {}, 'private, max-age=300, no-transform'],
+		['only an Expires header', { Expires: 'Thu, 01 Jan 1970 00:00:00 GMT' }, 'no-transform'],
+	])('stops Cloudflare from altering a web page with %s', async (_name, headers, expected) => {
+		expect(await cacheControl({ headers: { 'Content-Type': 'text/html; charset=utf-8', ...headers } })).toBe(expected);
+	});
+
 	it('never stores errors by default', async () => {
 		expect(await cacheControl({ status: 500 })).toBe('no-store');
 	});

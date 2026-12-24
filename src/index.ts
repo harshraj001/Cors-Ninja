@@ -7,7 +7,7 @@
  */
 import { assertAllowed, isIpAddress, parseTarget, ProxyError } from './target';
 
-const VERSION = '2.1.0';
+const VERSION = '2.1.1';
 const METHODS = 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS';
 /** The same limit as browsers. */
 const MAX_REDIRECTS = 20;
@@ -158,6 +158,9 @@ function cacheControl(request: Request, response: Response): string | null {
 	return ok || status === 304 ? `private, max-age=${CACHE_SECONDS}` : 'no-store';
 }
 
+/** On a custom domain, Cloudflare adds scripts to web pages and rewrites email addresses unless they say no-transform. */
+const isWebPage = (headers: Headers) => /^\s*text\/html/i.test(headers.get('Content-Type') ?? '');
+
 async function handleProxy(request: Request, url: URL, env: Env, config: Config): Promise<Response> {
 	const startTime = Date.now();
 	const origin = request.headers.get('Origin');
@@ -169,7 +172,7 @@ async function handleProxy(request: Request, url: URL, env: Env, config: Config)
 	const { response, finalUrl } = await fetchTarget(parseTarget(url.search), request, url.hostname, config);
 
 	const headers = filterHeaders(response.headers, DROPPED_RESPONSE_HEADERS);
-	const caching = cacheControl(request, response);
+	const caching = [cacheControl(request, response), isWebPage(headers) && 'no-transform'].filter(Boolean).join(', ');
 	if (caching) headers.set('Cache-Control', caching);
 	headers.set('Content-Security-Policy', 'sandbox'); // no scripts or forms if opened as a page on this domain
 	headers.set('Cross-Origin-Resource-Policy', 'cross-origin'); // lets img, video and script tags use the response
