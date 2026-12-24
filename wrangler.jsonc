@@ -26,5 +26,20 @@
 			// Requests per visitor. Period must be 10 or 60 seconds. Keep REQUESTS_PER_MINUTE in src/index.ts in step.
 			"simple": { "limit": 60, "period": 60 }
 		}
-	]
+	],
+	// Settings for the previews that other branches get. They don't inherit the ones above.
+	"previews": {
+		"vars": {
+			"ALLOWED_ORIGINS": "*",
+			"BLOCKED_DOMAINS": ""
+		},
+		"ratelimits": [
+			{
+				"name": "RATE_LIMITER",
+				// Not the live number, so previews don't use up live visitors' limits
+				"namespace_id": "7302",
+				"simple": { "limit": 60, "period": 60 }
+			}
+		]
+	}
 }
