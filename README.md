@@ -106,7 +106,7 @@ npm run typecheck  # check the types
 
 After changing `wrangler.jsonc`, run `npm run cf-typegen`.
 
-Every push to `main` deploys by itself: Cloudflare runs the type check and tests, and only deploys if they pass. Other branches get their own preview.
+Every push to `main` deploys by itself: Cloudflare runs the type check and tests, and only deploys if they pass. Other branches are built and tested, but not published.
 
 ## License
 
