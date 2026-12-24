@@ -32,7 +32,7 @@
 			"simple": { "limit": 60, "period": 60 }
 		}
 	],
-	// Settings for the previews that other branches get. They don't inherit the ones above.
+	// Settings for previews of other branches, which only get a link if workers.dev is on. They don't inherit the ones above.
 	"previews": {
 		"vars": {
 			"ALLOWED_ORIGINS": "*",
