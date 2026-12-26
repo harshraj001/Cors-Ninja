@@ -48,12 +48,25 @@ export function parseTarget(search: string): URL {
 	}
 }
 
-/** Throws unless the URL is a public http(s) address that is not blocked. Runs again on every redirect. */
-export function assertAllowed(target: URL, proxyHost: string, blockedDomains: string[]): void {
+export interface TargetRules {
+	/** Domains the proxy may call, or * for all. Empty until the owner fills it in, and then nothing is allowed. */
+	allowedTargets: string[];
+	blockedDomains: string[];
+}
+
+/** Whether the host is one of the domains, or a subdomain of one. */
+const isListed = (host: string, domains: string[]) => domains.some((domain) => host === domain || host.endsWith(`.${domain}`));
+
+/** Throws unless the URL is a public http(s) address that the owner allows. Runs again on every redirect. */
+export function assertAllowed(target: URL, proxyHost: string, { allowedTargets, blockedDomains }: TargetRules): void {
 	const host = target.hostname.replace(/\.$/, '');
 	if (target.protocol !== 'https:' && target.protocol !== 'http:') throw new ProxyError(403, 'Only http and https URLs can be proxied.');
 	if (target.username || target.password) throw new ProxyError(403, 'URLs containing a username or password are not allowed.');
 	if (isPrivateHost(host)) throw new ProxyError(403, 'Private and local addresses cannot be proxied.');
 	if (host === proxyHost) throw new ProxyError(403, 'The proxy cannot call itself.');
-	if (blockedDomains.some((domain) => host === domain || host.endsWith(`.${domain}`))) throw new ProxyError(403, 'This domain is blocked.');
+	if (isListed(host, blockedDomains)) throw new ProxyError(403, 'This domain is blocked.');
+	if (!allowedTargets.length)
+		throw new ProxyError(403, 'This proxy is not set up yet. Its owner has to list the sites it may call in ALLOWED_TARGETS.');
+	if (!allowedTargets.includes('*') && !isListed(host, allowedTargets))
+		throw new ProxyError(403, `This proxy may not call ${host}. Its owner can add it to ALLOWED_TARGETS.`);
 }

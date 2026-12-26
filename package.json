@@ -1,20 +1,16 @@
 {
-	"name": "cors-ninja",
-	"version": "2.1.1",
+	"name": "cors-ninja-site",
+	"version": "3.0.0",
 	"private": true,
 	"scripts": {
+		"postinstall": "npm ci --prefix proxy",
 		"deploy": "wrangler deploy",
 		"dev": "wrangler dev",
 		"start": "wrangler dev",
-		"test": "vitest run",
-		"typecheck": "tsc --noEmit && tsc --noEmit -p test",
-		"cf-typegen": "wrangler types --include-runtime=false --strict-vars=false"
+		"test": "npm test --prefix proxy",
+		"typecheck": "npm run typecheck --prefix proxy"
 	},
 	"devDependencies": {
-		"@cloudflare/vitest-plugin": "^1.13.2",
-		"@cloudflare/workers-types": "^5.20261217.1",
-		"typescript": "^7.1.2",
-		"vitest": "^5.1.2",
 		"wrangler": "^4.177.0"
 	}
 }

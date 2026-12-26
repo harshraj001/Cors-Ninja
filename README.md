@@ -2,52 +2,56 @@
 
 ![CORS Ninja Banner](./public/corsbanner.jpeg)
 
-A CORS proxy on Cloudflare Workers. Call any public API from the browser, with rate limiting and safe defaults built in.
+Your own CORS proxy on Cloudflare Workers. It lets your page read APIs that browsers would block, and it only calls the sites you choose.
 
 [![CI](https://github.com/harshraj001/Cors-Ninja/actions/workflows/ci.yml/badge.svg)](https://github.com/harshraj001/Cors-Ninja/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/harshraj001/Cors-Ninja)](LICENSE)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-orange)](https://workers.cloudflare.com)
 
-**Try it in your browser:** https://cors-ninja.project67.qzz.io
+> [!IMPORTANT]
+> **The shared proxy at cors-ninja.project67.qzz.io closed on 26 December 2026.** Strangers sent about 230,000 requests through it in one day, many of them aimed at other sites. [Read the incident report](docs/incident-2026-12-26.md). If you used it, please run your own copy. If you already run a copy from before version 3, [update it](proxy/README.md#update-from-version-2).
 
-The site sends your request with and without the proxy, shows both results, and gives you the code to copy.
+## Run your own
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/harshraj001/Cors-Ninja/tree/main/proxy)
+
+1. Press the button and sign in to Cloudflare. A free account is enough. It puts a copy of the code in your GitHub or GitLab account.
+2. Next to `ALLOWED_TARGETS`, write the sites your page needs, such as `api.example.com`. The proxy refuses every other site.
+3. Deploy. Your proxy gets its own address, which ends in `workers.dev`.
+
+Prefer a terminal, or want your own domain? The [setup guide](proxy/README.md) covers that and all the settings.
 
 ## Usage
 
-Put the URL you want after `/proxy?url=`, encoded with `encodeURIComponent`:
+Put the address you want after `/proxy?url=`, encoded with `encodeURIComponent`:
 
 ```javascript
-const target = 'https://api.example.com/search?q=ninja&page=2';
-const response = await fetch(`https://cors-ninja.project67.qzz.io/proxy?url=${encodeURIComponent(target)}`);
+const proxy = 'https://cors-ninja-proxy.YOUR-NAME.workers.dev/proxy?url=';
+const response = await fetch(proxy + encodeURIComponent('https://api.example.com/search?q=ninja&page=2'));
 const data = await response.json();
 ```
 
-An unencoded URL also works, but only if `url=` is the only parameter, because everything after it is taken as the target.
+An address that isn't encoded also works, but only if `url=` is the only parameter, because everything after it is taken as the target.
 
 Methods, headers and bodies are passed on as they are:
 
 ```javascript
-await fetch(`https://cors-ninja.project67.qzz.io/proxy?url=${encodeURIComponent('https://api.example.com/items')}`, {
+await fetch(proxy + encodeURIComponent('https://api.example.com/items'), {
 	method: 'POST',
 	headers: { 'Content-Type': 'application/json' },
 	body: JSON.stringify({ name: 'shuriken' }),
 });
 ```
 
-| Endpoint | What it does |
-|---|---|
-| `/` | Website with the try-it tool |
-| `/proxy?url=<encoded-url>` | Fetches the URL and adds CORS headers |
-| `/config` | Shows the active configuration |
-
 ## What it does for you
 
+- **Only your sites:** it calls the sites in `ALLOWED_TARGETS` and nothing else, including when a site redirects somewhere new.
 - **All methods:** GET, HEAD, POST, PUT, PATCH, DELETE and preflight OPTIONS. Your page can read every response header.
 - **Any file type:** responses arrive byte for byte, including streams, large downloads and the partial requests video players make.
 - **Redirects:** followed up to 20 times. The `X-CORS-Ninja-Final-URL` response header says where the request ended up.
 - **Rate limit:** 60 requests a minute per visitor, enforced by Cloudflare's rate limiter. It counts per Cloudflare location, so treat it as approximate.
 - **Safe caching:** follows the target's caching headers. If there are none, successful GETs are cached for 5 minutes in the visitor's browser only. Writes, and requests that carry credentials, are never stored.
-- **No private addresses:** localhost, private networks and cloud metadata addresses are refused, including when a redirect leads to one.
+- **No private addresses:** localhost, private networks and cloud metadata addresses are refused, even if you list them.
 - **Privacy:** cookies are dropped in both directions, and the target doesn't see the visitor's IP address or the site they are on.
 - **No phishing pages:** proxied web pages are sandboxed, so they cannot run scripts or submit forms on the proxy's domain.
 
@@ -56,57 +60,30 @@ Errors come back as JSON with CORS headers, so your page can read them:
 | Status | Meaning |
 |---|---|
 | 400 | The `url` parameter is missing or invalid |
-| 403 | The target or your origin is not allowed, or the target is an IP address |
+| 403 | The target isn't in `ALLOWED_TARGETS`, your page isn't in `ALLOWED_ORIGINS`, or the target is a private or IP address. The message says which |
 | 429 | Rate limit reached |
 | 502 | The target could not be reached. The message says why: for example not found, too slow or an invalid certificate |
 
 What can't work: IP addresses as targets (Cloudflare refuses them), sites that need login cookies, and WebSockets.
 
-> **Don't send real secrets through a proxy you don't run.** Whoever runs it could read them. For anything beyond testing, deploy your own.
+## What's in this repository
 
-## Deploy your own
-
-You need [Node.js](https://nodejs.org) 22.19 or newer and a free Cloudflare account.
-
-```bash
-git clone https://github.com/harshraj001/Cors-Ninja.git
-cd Cors-Ninja
-npm install
-npx wrangler login
-```
-
-Then choose your address in [`wrangler.jsonc`](wrangler.jsonc), because it still holds the one of this site:
-
-- **Free `workers.dev` address:** delete the `routes` line and set `workers_dev` to `true`.
-- **Your own domain on Cloudflare:** replace `cors-ninja.project67.qzz.io` in `routes`.
-
-Now deploy it:
+| Folder | What it is |
+|---|---|
+| [`proxy/`](proxy) | The proxy you deploy. It stands on its own and has its own [guide](proxy/README.md). |
+| [`public/`](public) | The website at [cors-ninja.project67.qzz.io](https://cors-ninja.project67.qzz.io). It's only files, with no code behind it. |
+| [`docs/`](docs) | The incident report |
 
 ```bash
-npm run deploy
+npm install        # also installs what the proxy needs
+npm start          # run the website at http://localhost:8787
+npm test           # run the proxy's tests
+npm run typecheck  # check the proxy's types
 ```
 
-The other settings are in the same file:
+To run the proxy itself, use `npm start` in the `proxy` folder.
 
-| Setting | Example | Purpose |
-|---|---|---|
-| `ALLOWED_ORIGINS` | `https://my-app.com, https://staging.my-app.com` | Sites that may use the proxy. `*` means everyone. |
-| `BLOCKED_DOMAINS` | `example.com` | Domains, with their subdomains, that must not be called |
-| `ratelimits` | `{ "limit": 60, "period": 60 }` | Requests per visitor. The period must be 10 or 60 seconds. |
-
-If you run your own copy, set `ALLOWED_ORIGINS` to your site. Browsers enforce it, but other programs can fake their origin, so it is not a login.
-
-## Development
-
-```bash
-npm start          # run locally at http://localhost:8787
-npm test           # run the tests
-npm run typecheck  # check the types
-```
-
-After changing `wrangler.jsonc`, run `npm run cf-typegen`.
-
-Every push to `main` deploys by itself: Cloudflare runs the type check and tests, and only deploys if they pass. Other branches are built and tested, but not published.
+Every push to `main` deploys the website by itself: Cloudflare runs the type check and tests, and only deploys if they pass.
 
 ## License
 

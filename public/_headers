@@ -1,3 +1,5 @@
-# no-transform stops Cloudflare from adding its analytics script to the page
+# no-transform stops Cloudflare from adding its analytics script to the pages
 /
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/incident
   Cache-Control: public, max-age=0, must-revalidate, no-transform

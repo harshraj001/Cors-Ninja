@@ -3,16 +3,15 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<!-- This page shows responses from any site, so nothing but its own script may run. -->
 		<meta
 			http-equiv="Content-Security-Policy"
-			content="default-src 'self'; connect-src *; img-src 'self' blob:; media-src blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'"
+			content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'"
 		/>
-		<title>CORS Ninja: call any API from the browser</title>
-		<meta name="description" content="A free, open-source CORS proxy on Cloudflare Workers. Try it on any URL and copy the code." />
+		<title>CORS Ninja: run your own CORS proxy</title>
+		<meta name="description" content="An open-source CORS proxy that you deploy to your own free Cloudflare account. It only calls the sites you choose." />
 		<meta name="theme-color" content="#ffffff" />
-		<meta property="og:title" content="CORS Ninja" />
-		<meta property="og:description" content="Call any API from the browser. Try it on any URL and copy the code." />
+		<meta property="og:title" content="CORS Ninja: run your own CORS proxy" />
+		<meta property="og:description" content="An open-source CORS proxy that you deploy to your own free Cloudflare account. It only calls the sites you choose." />
 		<meta property="og:image" content="https://cors-ninja.project67.qzz.io/corsbanner.jpeg" />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -30,10 +29,10 @@
 			<div class="wrap">
 				<a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34" />CORS Ninja</a>
 				<nav id="menu" aria-label="Main">
+					<a href="#incident">The incident</a>
 					<a href="#how">How it works</a>
 					<a href="#works">What works</a>
 					<a href="#errors">Errors</a>
-					<a href="#deploy">Run your own</a>
 					<a class="github" href="https://github.com/harshraj001/Cors-Ninja" target="_blank" rel="noopener">
 						<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
 							<path
@@ -53,7 +52,7 @@
 						</g>
 					</svg>
 				</button>
-				<a class="button" href="#try">Open the tool</a>
+				<a class="button" href="#deploy">Run your own</a>
 				<button type="button" class="menu-button" aria-expanded="false" aria-controls="menu">
 					<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
 						<path d="M3 6h18" />
@@ -66,6 +65,12 @@
 		</header>
 
 		<main>
+			<p class="notice">
+				<span class="wrap">
+					<b>The shared proxy closed on 26 December 2026,</b> after strangers used it against other sites. <a href="/incident">Read what happened</a>
+				</span>
+			</p>
+
 			<div class="hero">
 				<svg class="traces" viewBox="0 0 1200 420" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
 					<path d="M1200 60h-150l-56 56H880M1200 250h-90l-50-50M960 420v-50l40-40h200" />
@@ -73,14 +78,14 @@
 				</svg>
 				<div class="wrap">
 					<div class="pitch">
-						<h1>Call any API from the browser</h1>
+						<h1>Run your own CORS proxy</h1>
 						<p>
-							Browsers stop your page from reading sites that haven't allowed it. CORS Ninja fetches any public URL for you and adds the missing
-							permission.
+							Browsers stop your page from reading sites that haven't allowed it. CORS Ninja fetches them for you and adds the missing
+							permission. It runs on your own free Cloudflare account and only calls the sites you choose.
 						</p>
 						<div class="actions">
-							<button type="button" class="button bright" id="try-now">Try now</button>
-							<span>Free, no key, no sign-up</span>
+							<a class="button bright" href="https://deploy.workers.cloudflare.com/?url=https://github.com/harshraj001/Cors-Ninja/tree/main/proxy" target="_blank" rel="noopener">Deploy to Cloudflare</a>
+							<span>Free and open source</span>
 						</div>
 					</div>
 					<svg class="ninja" id="ninja" viewBox="0 0 360 270" aria-hidden="true">
@@ -106,104 +111,88 @@
 				</div>
 			</div>
 
-			<section class="wrap bench" id="try" aria-label="Try it">
+			<section class="wrap bench" id="deploy" aria-label="Run your own">
 				<svg class="hands" viewBox="0 0 360 40" aria-hidden="true">
 					<path d="M46 38c-10 0-14-6-14-16C32 10 42 4 58 4s28 6 28 18c0 10-4 16-14 16z" />
 					<path d="M288 38c-10 0-14-6-14-16 0-12 12-18 28-18s26 6 26 18c0 10-4 16-14 16z" />
 					<path class="fold" d="M51 24v12M66 24v12M293 24v12M308 24v12" />
 				</svg>
 
-				<form id="request" novalidate>
-					<div class="bar">
-						<label class="hidden" for="method">Method</label>
-						<select id="method">
-							<option>GET</option>
-							<option>POST</option>
-							<option>PUT</option>
-							<option>PATCH</option>
-							<option>DELETE</option>
-							<option>HEAD</option>
-						</select>
-						<label class="hidden" for="url">URL to call</label>
-						<input
-							id="url"
-							type="text"
-							inputmode="url"
-							placeholder="https://api.example.com/data"
-							autocomplete="off"
-							autocapitalize="off"
-							spellcheck="false"
-							aria-describedby="form-error"
-						/>
-						<button type="submit" class="button" id="send">Send</button>
+				<div class="ways">
+					<div class="way">
+						<h2>From your browser</h2>
+						<ol>
+							<li>
+								Open the <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/harshraj001/Cors-Ninja/tree/main/proxy" target="_blank" rel="noopener">deploy page</a> and sign in to Cloudflare. It puts a copy of the code in
+								your GitHub or GitLab account.
+							</li>
+							<li>
+								Next to <code>ALLOWED_TARGETS</code>, write the sites your page needs, such as <code>api.example.com</code>. The proxy refuses every
+								other site.
+							</li>
+							<li>Deploy. Your proxy gets its own address, which ends in <code>workers.dev</code>.</li>
+						</ol>
 					</div>
-					<p class="error" id="form-error" role="alert" hidden></p>
-
-					<div class="tabs" role="group" aria-label="Request options">
-						<button type="button" data-option="examples" aria-pressed="true">Examples</button>
-						<button type="button" data-option="headers" aria-pressed="false">Headers <span id="header-count"></span></button>
-						<button type="button" data-option="body" aria-pressed="false">Body</button>
-					</div>
-					<div class="option examples" id="option-examples">
-						<button type="button" data-example="json">JSON</button>
-						<button type="button" data-example="image">Image</button>
-						<button type="button" data-example="video">Video</button>
-						<button type="button" data-example="page">Web page</button>
-						<button type="button" data-example="post">POST</button>
-						<button type="button" data-example="private">Private address</button>
-					</div>
-					<div class="option" id="option-headers" hidden>
-						<label for="headers">One header per line. Don't use real keys here, because whoever runs a proxy could read them.</label>
-						<textarea id="headers" rows="4" spellcheck="false" placeholder="Accept: application/json"></textarea>
-					</div>
-					<div class="option" id="option-body" hidden>
-						<label for="body">Sent with POST, PUT, PATCH and DELETE.</label>
-						<textarea id="body" rows="4" spellcheck="false" placeholder='{ "name": "shuriken" }'></textarea>
-					</div>
-				</form>
-
-				<ol class="routes" aria-live="polite">
-					<li id="direct" data-state="idle">
-						<strong>Without the proxy</strong>
-						<span class="track" aria-hidden="true"><span class="gate"></span></span>
-						<span class="outcome">Your browser asks the site itself.</span>
-					</li>
-					<li id="proxied" data-state="idle">
-						<strong>With CORS Ninja</strong>
-						<span class="track" aria-hidden="true"><span class="gate"></span></span>
-						<span class="outcome">The proxy asks the site for you.</span>
-					</li>
-				</ol>
-
-				<div class="panes">
-					<section class="pane" aria-labelledby="response-title">
-						<span class="progress" id="progress" aria-hidden="true"></span>
+					<div class="way terminal">
 						<div class="pane-head">
-							<h2 id="response-title">Response</h2>
-							<p id="summary" role="status"></p>
+							<h2>From a terminal</h2>
+							<button type="button" class="copy" data-copy="commands">Copy</button>
 						</div>
-						<div class="tabs" role="group" aria-label="Show">
-							<button type="button" data-view="body" aria-pressed="true">Body</button>
-							<button type="button" data-view="headers" aria-pressed="false">Headers</button>
-							<a id="save" hidden>Save file</a>
-						</div>
-						<div class="output" id="view-body" tabindex="0" role="region" aria-label="Response body"><p>Press Send or pick an example.</p></div>
-						<div class="output" id="view-headers" tabindex="0" role="region" aria-label="Response headers" hidden></div>
-					</section>
-
-					<section class="pane code" aria-labelledby="code-title">
-						<div class="pane-head">
-							<h2 id="code-title">Code</h2>
-							<button type="button" class="copy" data-copy="code">Copy</button>
-						</div>
-						<div class="tabs" role="group" aria-label="Library">
-							<button type="button" data-library="fetch" aria-pressed="true">fetch</button>
-							<button type="button" data-library="axios" aria-pressed="false">axios</button>
-						</div>
-						<div class="output" tabindex="0" role="region" aria-label="Code"><pre id="code"></pre></div>
-					</section>
+						<pre id="commands">git clone https://github.com/harshraj001/Cors-Ninja.git
+cd Cors-Ninja/proxy
+npm install
+npx wrangler login
+npm run deploy</pre>
+						<p>
+							Before the last command, write your sites in <code>ALLOWED_TARGETS</code> in <code>wrangler.jsonc</code>. You need Node.js 22.19 or
+							newer.
+						</p>
+					</div>
 				</div>
-				<noscript><p class="error">The tool needs JavaScript. You can still call /proxy?url= followed by an encoded URL.</p></noscript>
+				<div class="use">
+					<div class="pane-head">
+						<h2>Use it in your page</h2>
+						<button type="button" class="copy" data-copy="usage">Copy</button>
+					</div>
+					<pre id="usage"><span class="literal">const</span> proxy = <span class="string">"https://cors-ninja-proxy.YOUR-NAME.workers.dev/proxy?url="</span>;
+<span class="literal">const</span> target = <span class="name">encodeURIComponent</span>(<span class="string">"https://api.example.com/data"</span>);
+<span class="literal">const</span> response = <span class="literal">await</span> <span class="name">fetch</span>(proxy + target);
+<span class="literal">const</span> data = <span class="literal">await</span> response.<span class="name">json</span>();</pre>
+					<p>
+						The <a href="https://github.com/harshraj001/Cors-Ninja/tree/main/proxy#settings" target="_blank" rel="noopener">guide</a> covers the settings, your own domain and updates.
+					</p>
+				</div>
+			</section>
+
+			<section class="wrap" id="incident">
+				<h2>Why the shared proxy closed</h2>
+				<div class="story">
+					<div>
+						<p>
+							This site used to fetch any public address for anyone. In December 2026, strangers hid behind it while they went after other sites,
+							including the sign-in pages of a bank.
+						</p>
+						<p>
+							So the shared proxy is gone for good, and so is the tool for testing it. The code is still free, and your
+							own copy is much harder to misuse, because it only calls the sites on your list.
+						</p>
+						<a class="button" href="/incident">Read the incident report</a>
+					</div>
+					<dl class="figures">
+						<div>
+							<dt>Requests in one day</dt>
+							<dd>About 230,000</dd>
+						</div>
+						<div>
+							<dt>Share sent by just three sources</dt>
+							<dd>About 94%</dd>
+						</div>
+						<div>
+							<dt>Used of the free daily limit</dt>
+							<dd>200%</dd>
+						</div>
+					</dl>
+				</div>
 			</section>
 
 			<section class="wrap" id="how">
@@ -252,7 +241,7 @@
 						</div>
 						<div>
 							<dt>URLs</dt>
-							<dd>Any public http or https address, with any port or an international name. It still works if you forget to encode it.</dd>
+							<dd>Any public http or https address on your list, with any port or an international name. It still works if you forget to encode it.</dd>
 						</div>
 						<div>
 							<dt>Methods</dt>
@@ -274,7 +263,8 @@
 					<aside>
 						<h3>Not possible</h3>
 						<ul>
-							<li><b>More than 60 requests a minute.</b> The limit is per visitor and approximate.</li>
+							<li><b>Sites that aren't on your list.</b> A new copy refuses everything until you fill it in.</li>
+							<li><b>Endless requests.</b> The limit is about 60 a minute per visitor, which you can change, and 100,000 a day on Cloudflare's free plan.</li>
 							<li><b>Localhost and private networks.</b> They're refused, even through a redirect.</li>
 							<li><b>Bare IP addresses.</b> Cloudflare only lets the proxy call sites by name.</li>
 							<li><b>Sites that need login cookies.</b> Cookies never pass through.</li>
@@ -285,7 +275,7 @@
 
 			<section class="wrap" id="errors">
 				<h2>When something goes wrong</h2>
-				<p>Errors come back as JSON your page can read. The current settings are at <a href="/config" target="_blank" rel="noopener">/config</a>.</p>
+				<p>Your proxy sends errors as JSON, so your page can read what happened.</p>
 				<ul class="errors">
 					<li>
 						<b>400</b>
@@ -293,8 +283,7 @@
 					</li>
 					<li>
 						<b>403</b>
-						<span>The address, or the site calling the proxy, isn't allowed.</span>
-						<button type="button" class="copy" data-example="private">Show me</button>
+						<span>The site isn't on your list, or the page calling the proxy isn't allowed. The message says which.</span>
 					</li>
 					<li>
 						<b>429</b>
@@ -303,34 +292,8 @@
 					<li>
 						<b>502</b>
 						<span>The site couldn't be reached. The message says why.</span>
-						<button type="button" class="copy" data-example="missing">Show me</button>
 					</li>
 				</ul>
-			</section>
-
-			<section class="own" id="deploy">
-				<div class="wrap">
-					<div>
-						<h2>Run your own</h2>
-						<p>For a real app, use your own copy. Nobody else can read its traffic or use up its limit.</p>
-						<p>You need Node.js 22.19 or newer and a free Cloudflare account.</p>
-					</div>
-					<div class="terminal">
-						<div class="pane-head">
-							<h3>Terminal</h3>
-							<button type="button" class="copy" data-copy="commands">Copy</button>
-						</div>
-						<pre id="commands">git clone https://github.com/harshraj001/Cors-Ninja.git
-cd Cors-Ninja
-npm install
-npx wrangler login
-npm run deploy</pre>
-						<p>
-							Then set <code>ALLOWED_ORIGINS</code> to your site in <code>wrangler.jsonc</code>. The
-							<a href="https://github.com/harshraj001/Cors-Ninja#deploy-your-own" target="_blank" rel="noopener">README</a> covers the rest.
-						</p>
-					</div>
-				</div>
 			</section>
 		</main>
 

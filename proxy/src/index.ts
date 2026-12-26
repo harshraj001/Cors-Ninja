@@ -1,13 +1,13 @@
 /**
- * CORS Ninja: a CORS proxy on Cloudflare Workers.
+ * CORS Ninja: a CORS proxy on Cloudflare Workers that only calls the sites its owner lists.
  *
  * @author Harsh Raj
  * @license MIT
  * @link https://github.com/harshraj001/Cors-Ninja
  */
-import { assertAllowed, isIpAddress, parseTarget, ProxyError } from './target';
+import { assertAllowed, isIpAddress, parseTarget, ProxyError, type TargetRules } from './target';
 
-const VERSION = '2.1.1';
+const VERSION = '3.0.0';
 const METHODS = 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS';
 /** The same limit as browsers. */
 const MAX_REDIRECTS = 20;
@@ -39,9 +39,8 @@ const UNREACHABLE: Record<number, string> = {
 	530: 'The target could not be found. Check the address, or try again if the site is offline.',
 };
 
-interface Config {
+interface Config extends TargetRules {
 	allowedOrigins: string[];
-	blockedDomains: string[];
 }
 
 const list = (value: string | undefined) =>
@@ -50,9 +49,21 @@ const list = (value: string | undefined) =>
 		.map((item) => item.trim().toLowerCase())
 		.filter(Boolean);
 
+/** Reads domains however people write them: api.example.com, *.example.com, https://api.example.com/v1 or münchen.example. */
+const domainList = (value: string | undefined) =>
+	list(value).flatMap((item) => {
+		if (item === '*') return item;
+		const address = `https://${item.replace(/^[a-z]+:\/\//, '').replace(/^\*\./, '')}`;
+		return URL.canParse(address) ? new URL(address).hostname : [];
+	});
+
 function readConfig(env: Env): Config {
-	const allowedOrigins = list(env.ALLOWED_ORIGINS);
-	return { allowedOrigins: allowedOrigins.length ? allowedOrigins : ['*'], blockedDomains: list(env.BLOCKED_DOMAINS) };
+	const allowedOrigins = list(env.ALLOWED_ORIGINS).map((origin) => origin.replace(/\/$/, ''));
+	return {
+		allowedOrigins: allowedOrigins.length ? allowedOrigins : ['*'],
+		allowedTargets: domainList(env.ALLOWED_TARGETS),
+		blockedDomains: domainList(env.BLOCKED_DOMAINS),
+	};
 }
 
 function filterHeaders(headers: Headers, dropped: RegExp): Headers {
@@ -126,7 +137,7 @@ async function fetchTarget(target: URL, request: Request, proxyHost: string, con
 	let body = method === 'GET' || method === 'HEAD' ? undefined : await request.arrayBuffer();
 
 	for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-		assertAllowed(url, proxyHost, config.blockedDomains);
+		assertAllowed(url, proxyHost, config);
 		const response = await fetch(url.href, { method, headers, body, redirect: 'manual' });
 		const location = response.headers.get('Location');
 		if (![301, 302, 303, 307, 308].includes(response.status) || !location) {
@@ -184,23 +195,30 @@ async function handleProxy(request: Request, url: URL, env: Env, config: Config)
 	return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
+/** Tells the owner whether the proxy is ready. Doesn't show the list of sites, because anyone can open this page. */
+function statusPage({ origin }: URL, { allowedTargets }: Config): Response {
+	const state = !allowedTargets.length
+		? 'It refuses every request until you list the sites it may call. Set ALLOWED_TARGETS in wrangler.jsonc, then deploy again.'
+		: allowedTargets.includes('*')
+			? 'Warning: ALLOWED_TARGETS is *, so strangers can use this proxy to attack other sites. List only the sites you need.'
+			: 'It is ready, and only calls the sites on its list.';
+	const text = [
+		`CORS Ninja ${VERSION} is running.`,
+		state,
+		`Use it like this: ${origin}/proxy?url=https%3A%2F%2Fapi.example.com%2Fdata`,
+		'Help: https://github.com/harshraj001/Cors-Ninja/tree/main/proxy',
+	].join('\n\n');
+	return new Response(`${text}\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
 		const config = readConfig(env);
 
 		if (request.method === 'OPTIONS') return preflight(request);
-		if (url.pathname === '/config') {
-			return json({
-				version: VERSION,
-				config: {
-					rateLimit: { requestsPerMinute: REQUESTS_PER_MINUTE },
-					security: config,
-					cache: { defaultMaxAgeSeconds: CACHE_SECONDS },
-				},
-			});
-		}
-		if (url.pathname !== '/proxy') return errorResponse('Not found. Valid endpoints are /, /proxy and /config.', 404);
+		if (url.pathname === '/') return statusPage(url, config);
+		if (url.pathname !== '/proxy') return errorResponse('Not found. Use /proxy?url= followed by an encoded address.', 404);
 
 		try {
 			return await handleProxy(request, url, env, config);

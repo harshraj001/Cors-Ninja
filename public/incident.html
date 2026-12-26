@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'"
+		/>
+		<title>How strangers used my free proxy against other sites | CORS Ninja</title>
+		<meta name="description" content="Strangers sent about 230,000 requests through the shared proxy in one day, many of them aimed at other sites. What happened, and what changed." />
+		<meta name="theme-color" content="#ffffff" />
+		<meta property="og:title" content="How strangers used my free proxy against other sites" />
+		<meta property="og:description" content="Strangers sent about 230,000 requests through the shared proxy in one day, many of them aimed at other sites. What happened, and what changed." />
+		<meta property="og:image" content="https://cors-ninja.project67.qzz.io/corsbanner.jpeg" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=JetBrains+Mono:wght@400;600&display=swap"
+		/>
+		<link rel="stylesheet" href="/style.css" />
+		<script src="/theme.js"></script>
+		<script src="/app.js" defer></script>
+	</head>
+	<body>
+		<header class="top">
+			<div class="wrap">
+				<a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34" />CORS Ninja</a>
+				<nav id="menu" aria-label="Main">
+					<a href="/incident" aria-current="page">The incident</a>
+					<a href="/#how">How it works</a>
+					<a href="/#works">What works</a>
+					<a href="/#errors">Errors</a>
+					<a class="github" href="https://github.com/harshraj001/Cors-Ninja" target="_blank" rel="noopener">
+						<svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+							<path
+								fill="currentColor"
+								d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+							/>
+						</svg>
+						GitHub<span class="hidden"> (opens in a new tab)</span>
+					</a>
+				</nav>
+				<button type="button" class="theme-button" aria-label="Dark mode" aria-pressed="false">
+					<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+						<path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+						<g class="sun">
+							<circle cx="12" cy="12" r="4.5" />
+							<path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
+						</g>
+					</svg>
+				</button>
+				<a class="button" href="/#deploy">Run your own</a>
+				<button type="button" class="menu-button" aria-expanded="false" aria-controls="menu">
+					<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+						<path d="M3 6h18" />
+						<path d="M3 12h18" />
+						<path d="M3 18h18" />
+					</svg>
+					<span class="hidden">Menu</span>
+				</button>
+			</div>
+		</header>
+
+		<main>
+			<div class="hero plain">
+				<svg class="traces" viewBox="0 0 1200 420" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+					<path d="M1200 60h-150l-56 56H880M1200 250h-90l-50-50M960 420v-50l40-40h200" />
+					<circle cx="880" cy="116" r="7" /><circle cx="1060" cy="200" r="7" />
+				</svg>
+				<div class="wrap">
+					<h1>How strangers used my free proxy against other sites</h1>
+					<p>
+						Incident report by Harsh Raj, <time datetime="2026-12-26">26 December 2026</time>. All times are India time (UTC+5:30).
+					</p>
+				</div>
+			</div>
+
+			<article class="wrap report">
+				<p class="lead">
+					CORS Ninja used to run a shared proxy. You gave it any public address and it fetched the page for you, free and without signing up. In one
+					day, strangers sent about 230,000 requests through it. Some copied public data. Others went after the sign-in pages of a bank and the admin
+					area of a rewards site, and those sites saw my proxy instead of them.
+				</p>
+				<p>I closed the shared proxy the same evening, and it won't come back. The code is still open source, and you can run your own copy.</p>
+
+				<h2>If you used the shared proxy</h2>
+				<ul>
+					<li><b>Run your own copy.</b> The shared one refuses every request now. <a href="/#deploy">Deploying your own</a> is free.</li>
+					<li>
+						<b>Replace any real password or key you sent through it.</b> Cloudflare's logs keep each request's address for about three days, and I read
+						them to find out what happened.
+					</li>
+					<li>
+						<b>Already have your own copy? Update it.</b> Versions before 3.0.0 call any site for anyone, which is exactly what went wrong here.
+					</li>
+				</ul>
+
+				<h2>What happened</h2>
+				<figure class="chart">
+					<figcaption>
+						<b>Requests every 24 minutes, 25 to 26 December</b>
+						<span>From the three busiest sources, which sent about 94% of the traffic in the logs</span>
+					</figcaption>
+					<div class="plot">
+						<div class="scale" aria-hidden="true"><span>40,000</span><span>30,000</span><span>20,000</span><span>10,000</span><span>0</span></div>
+						<svg
+							viewBox="0 0 28 100"
+							preserveAspectRatio="none"
+							role="img"
+							aria-label="Bar chart. Traffic stays under 2,000 requests per step until about 5 in the morning, then jumps to between 20,000 and 40,000 for most of the time from 6 to 8:30."
+						>
+							<path class="grid" d="M0 0H28M0 25H28M0 50H28M0 75H28" />
+							<g><title>21:44 to 22:08: 72 requests</title><rect class="hit" x="0" width="1" height="100" /><rect class="bar" x="0.1" y="99.82" width="0.8" height="0.18" /></g>
+							<g><title>22:08 to 22:32: 0 requests</title><rect class="hit" x="1" width="1" height="100" /></g>
+							<g><title>22:32 to 22:56: 55 requests</title><rect class="hit" x="2" width="1" height="100" /><rect class="bar" x="2.1" y="99.86" width="0.8" height="0.14" /></g>
+							<g><title>22:56 to 23:20: 90 requests</title><rect class="hit" x="3" width="1" height="100" /><rect class="bar" x="3.1" y="99.78" width="0.8" height="0.23" /></g>
+							<g><title>23:20 to 23:44: 209 requests</title><rect class="hit" x="4" width="1" height="100" /><rect class="bar" x="4.1" y="99.48" width="0.8" height="0.52" /></g>
+							<g><title>23:44 to 00:08: 212 requests</title><rect class="hit" x="5" width="1" height="100" /><rect class="bar" x="5.1" y="99.47" width="0.8" height="0.53" /></g>
+							<g><title>00:08 to 00:32: 13 requests</title><rect class="hit" x="6" width="1" height="100" /><rect class="bar" x="6.1" y="99.97" width="0.8" height="0.03" /></g>
+							<g><title>00:32 to 00:56: 101 requests</title><rect class="hit" x="7" width="1" height="100" /><rect class="bar" x="7.1" y="99.75" width="0.8" height="0.25" /></g>
+							<g><title>00:56 to 01:20: 369 requests</title><rect class="hit" x="8" width="1" height="100" /><rect class="bar" x="8.1" y="99.08" width="0.8" height="0.92" /></g>
+							<g><title>01:20 to 01:44: 283 requests</title><rect class="hit" x="9" width="1" height="100" /><rect class="bar" x="9.1" y="99.29" width="0.8" height="0.71" /></g>
+							<g><title>01:44 to 02:08: 877 requests</title><rect class="hit" x="10" width="1" height="100" /><rect class="bar" x="10.1" y="97.81" width="0.8" height="2.19" /></g>
+							<g><title>02:08 to 02:32: 420 requests</title><rect class="hit" x="11" width="1" height="100" /><rect class="bar" x="11.1" y="98.95" width="0.8" height="1.05" /></g>
+							<g><title>02:32 to 02:56: 1,454 requests</title><rect class="hit" x="12" width="1" height="100" /><rect class="bar" x="12.1" y="96.36" width="0.8" height="3.63" /></g>
+							<g><title>02:56 to 03:20: 434 requests</title><rect class="hit" x="13" width="1" height="100" /><rect class="bar" x="13.1" y="98.92" width="0.8" height="1.08" /></g>
+							<g><title>03:20 to 03:44: 1,561 requests</title><rect class="hit" x="14" width="1" height="100" /><rect class="bar" x="14.1" y="96.10" width="0.8" height="3.90" /></g>
+							<g><title>03:44 to 04:08: 924 requests</title><rect class="hit" x="15" width="1" height="100" /><rect class="bar" x="15.1" y="97.69" width="0.8" height="2.31" /></g>
+							<g><title>04:08 to 04:32: 1,876 requests</title><rect class="hit" x="16" width="1" height="100" /><rect class="bar" x="16.1" y="95.31" width="0.8" height="4.69" /></g>
+							<g><title>04:32 to 04:56: 678 requests</title><rect class="hit" x="17" width="1" height="100" /><rect class="bar" x="17.1" y="98.31" width="0.8" height="1.70" /></g>
+							<g><title>04:56 to 05:20: 6,519 requests</title><rect class="hit" x="18" width="1" height="100" /><rect class="bar" x="18.1" y="83.70" width="0.8" height="16.30" /></g>
+							<g><title>05:20 to 05:44: 3,913 requests</title><rect class="hit" x="19" width="1" height="100" /><rect class="bar" x="19.1" y="90.22" width="0.8" height="9.78" /></g>
+							<g><title>05:44 to 06:08: 5,350 requests</title><rect class="hit" x="20" width="1" height="100" /><rect class="bar" x="20.1" y="86.63" width="0.8" height="13.38" /></g>
+							<g><title>06:08 to 06:32: 21,661 requests</title><rect class="hit" x="21" width="1" height="100" /><rect class="bar" x="21.1" y="45.85" width="0.8" height="54.15" /></g>
+							<g><title>06:32 to 06:56: 36,230 requests</title><rect class="hit" x="22" width="1" height="100" /><rect class="bar" x="22.1" y="9.42" width="0.8" height="90.58" /></g>
+							<g><title>06:56 to 07:20: 4,545 requests</title><rect class="hit" x="23" width="1" height="100" /><rect class="bar" x="23.1" y="88.64" width="0.8" height="11.36" /></g>
+							<g><title>07:20 to 07:44: 26,065 requests</title><rect class="hit" x="24" width="1" height="100" /><rect class="bar" x="24.1" y="34.84" width="0.8" height="65.16" /></g>
+							<g><title>07:44 to 08:08: 37,970 requests</title><rect class="hit" x="25" width="1" height="100" /><rect class="bar" x="25.1" y="5.08" width="0.8" height="94.92" /></g>
+							<g><title>08:08 to 08:32: 39,813 requests</title><rect class="hit" x="26" width="1" height="100" /><rect class="bar" x="26.1" y="0.47" width="0.8" height="99.53" /></g>
+							<g><title>08:32 to 08:56: 5,021 requests</title><rect class="hit" x="27" width="1" height="100" /><rect class="bar" x="27.1" y="87.45" width="0.8" height="12.55" /></g>
+							<path class="base" d="M0 100H28" />
+						</svg>
+						<div class="hours" aria-hidden="true"><span>22:00</span><span>00:00</span><span>02:00</span><span>04:00</span><span>06:00</span><span>08:00</span></div>
+					</div>
+					<details>
+						<summary>Show the numbers</summary>
+						<table>
+							<thead>
+								<tr><th scope="col">Time</th><th scope="col">Requests</th></tr>
+							</thead>
+							<tbody>
+								<tr><td>21:44 to 22:08</td><td>72</td></tr>
+								<tr><td>22:08 to 22:32</td><td>0</td></tr>
+								<tr><td>22:32 to 22:56</td><td>55</td></tr>
+								<tr><td>22:56 to 23:20</td><td>90</td></tr>
+								<tr><td>23:20 to 23:44</td><td>209</td></tr>
+								<tr><td>23:44 to 00:08</td><td>212</td></tr>
+								<tr><td>00:08 to 00:32</td><td>13</td></tr>
+								<tr><td>00:32 to 00:56</td><td>101</td></tr>
+								<tr><td>00:56 to 01:20</td><td>369</td></tr>
+								<tr><td>01:20 to 01:44</td><td>283</td></tr>
+								<tr><td>01:44 to 02:08</td><td>877</td></tr>
+								<tr><td>02:08 to 02:32</td><td>420</td></tr>
+								<tr><td>02:32 to 02:56</td><td>1,454</td></tr>
+								<tr><td>02:56 to 03:20</td><td>434</td></tr>
+								<tr><td>03:20 to 03:44</td><td>1,561</td></tr>
+								<tr><td>03:44 to 04:08</td><td>924</td></tr>
+								<tr><td>04:08 to 04:32</td><td>1,876</td></tr>
+								<tr><td>04:32 to 04:56</td><td>678</td></tr>
+								<tr><td>04:56 to 05:20</td><td>6,519</td></tr>
+								<tr><td>05:20 to 05:44</td><td>3,913</td></tr>
+								<tr><td>05:44 to 06:08</td><td>5,350</td></tr>
+								<tr><td>06:08 to 06:32</td><td>21,661</td></tr>
+								<tr><td>06:32 to 06:56</td><td>36,230</td></tr>
+								<tr><td>06:56 to 07:20</td><td>4,545</td></tr>
+								<tr><td>07:20 to 07:44</td><td>26,065</td></tr>
+								<tr><td>07:44 to 08:08</td><td>37,970</td></tr>
+								<tr><td>08:08 to 08:32</td><td>39,813</td></tr>
+								<tr><td>08:32 to 08:56</td><td>5,021</td></tr>
+							</tbody>
+						</table>
+					</details>
+				</figure>
+				<dl class="timeline">
+					<div>
+						<dt>24 Dec, late evening</dt>
+						<dd>A rented server starts sending payment requests to a payment company. It stops the next afternoon, after about 12,000.</dd>
+					</div>
+					<div>
+						<dt>25 Dec, 22:00</dt>
+						<dd>The first of three new sources shows up, quietly. The second one starts an hour later.</dd>
+					</div>
+					<div>
+						<dt>26 Dec, 04:23</dt>
+						<dd>The third one arrives. Nearly everything it sends is meant for one bank.</dd>
+					</div>
+					<div>
+						<dt>06:10 to 08:34</dt>
+						<dd>All three run at full speed, with peaks of about 31,000 requests in 15 minutes.</dd>
+					</div>
+					<div>
+						<dt>About 08:45</dt>
+						<dd>
+							Cloudflare stops everything on my account, so another site of mine goes down too. It counts 200,533 requests that day, against a free
+							limit of 100,000.
+						</dd>
+					</div>
+					<div>
+						<dt>Evening</dt>
+						<dd>I block the shared proxy for everyone.</dd>
+					</div>
+				</dl>
+
+				<h2>What they were after</h2>
+				<ul>
+					<li><b>A bank.</b> One source called its sign-in, sign-up and card payment systems about 40,000 times.</li>
+					<li><b>A rewards site.</b> Another sent about 57,500 requests, many of them looking for a way into its admin area and password reset.</li>
+					<li>
+						<b>A platform for company board papers.</b> About 9,800 requests tried addresses for documents, users and reports.
+					</li>
+					<li>
+						<b>A public archive of the web.</b> About 84,000 requests downloaded its files. That's not an attack, but it nearly used up a whole day's
+						limit.
+					</li>
+					<li>
+						<b>Two payment companies, up to a day earlier.</b> About 24,000 requests from two other sources. One of them mostly called test servers, so it
+						may have been a security test.
+					</li>
+				</ul>
+				<p>
+					I've left out the names of these companies and the addresses the requests came from. Those addresses belong to rented servers and a VPN, so they
+					don't show who was behind them.
+				</p>
+
+				<h2>What I don't know</h2>
+				<ul>
+					<li>
+						<b>Whether any of it worked.</b> Many requests were refused, but some got a success reply. The logs keep addresses and reply codes, not
+						contents, so I can't tell what those replies held.
+					</li>
+					<li><b>Who did it.</b> Only the companies that rent out the servers can find that out.</li>
+				</ul>
+				<p>I found no sign that anyone got into my own accounts. They used a public feature the way it was built.</p>
+
+				<h2>Why it was possible</h2>
+				<ul>
+					<li><b>It worked for anyone, with any site.</b> There was no sign-up and no list of allowed sites. Bots look for exactly that.</li>
+					<li>
+						<b>Its safety rules protected the wrong side.</b> It refused private networks and dropped cookies. That protects whoever runs the proxy, not
+						the sites it's pointed at.
+					</li>
+					<li>
+						<b>The speed limit didn't save anything.</b> It refused more than 60 requests a minute from one address, but a refused request still counted
+						towards my daily limit.
+					</li>
+					<li><b>Nothing warned me.</b> I found out when my sites were already down.</li>
+				</ul>
+
+				<h2>What I changed</h2>
+				<ul>
+					<li><b>The shared proxy is closed.</b> Cloudflare refuses every request to it before any code runs.</li>
+					<li><b>This website is only files now.</b> There's no proxy behind it any more, and the tool for testing it is gone.</li>
+					<li>
+						<b>The proxy only calls sites its owner lists.</b> From version 3.0.0, a new copy refuses everything until you fill in the list. It checks
+						the list again at every redirect.
+					</li>
+				</ul>
+
+				<h2>If you run a proxy like this</h2>
+				<ul>
+					<li><b>List the sites it may call.</b> Checking which page a request comes from isn't enough, because scripts can fake that.</li>
+					<li><b>Stop unwanted traffic before it reaches your code.</b> On your own domain, a Cloudflare rate limiting rule can do that.</li>
+					<li><b>Remember what shares its limit.</b> Every Worker on a free Cloudflare account uses the same 100,000 requests a day.</li>
+				</ul>
+
+				<div class="next">
+					<a class="button" href="https://deploy.workers.cloudflare.com/?url=https://github.com/harshraj001/Cors-Ninja/tree/main/proxy" target="_blank" rel="noopener">Deploy your own copy</a>
+					<a href="https://github.com/harshraj001/Cors-Ninja/blob/main/docs/incident-2026-12-26.md" target="_blank" rel="noopener">This report on GitHub</a>
+					<a href="https://github.com/harshraj001/Cors-Ninja/issues" target="_blank" rel="noopener">Ask a question</a>
+				</div>
+			</article>
+		</main>
+
+		<footer>
+			<div class="wrap">
+				<span>Made by <a href="https://github.com/harshraj001" target="_blank" rel="noopener">Harsh Raj</a></span>
+				<a href="https://github.com/harshraj001/Cors-Ninja" target="_blank" rel="noopener">Source code</a>
+				<a href="https://github.com/harshraj001/Cors-Ninja/issues" target="_blank" rel="noopener">Report a problem</a>
+				<a href="https://github.com/harshraj001/Cors-Ninja/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>
+			</div>
+		</footer>
+	</body>
+</html>

@@ -39,11 +39,15 @@ For feature requests, create an issue with:
 git clone https://github.com/your-username/cors-ninja.git
 cd cors-ninja
 
-# Install dependencies
+# Install dependencies, including the ones of the proxy
 npm install
 
-# Run locally
-npm run start
+# Run the proxy
+cd proxy
+npm start
+
+# Or run the website, from the main folder
+npm start
 ```
 
 ## Coding Standards
