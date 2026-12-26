@@ -1,0 +1,33 @@
+{
+	"name": "cors-ninja-proxy",
+	"version": "3.0.0",
+	"private": true,
+	"scripts": {
+		"deploy": "wrangler deploy",
+		"dev": "wrangler dev",
+		"start": "wrangler dev",
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit && tsc --noEmit -p test",
+		"cf-typegen": "wrangler types --include-runtime=false --strict-vars=false"
+	},
+	"devDependencies": {
+		"@cloudflare/vitest-plugin": "^1.13.2",
+		"@cloudflare/workers-types": "^5.20261217.1",
+		"typescript": "^7.1.2",
+		"vitest": "^5.1.2",
+		"wrangler": "^4.177.0"
+	},
+	"cloudflare": {
+		"bindings": {
+			"ALLOWED_TARGETS": {
+				"description": "The sites your proxy may call, separated by commas, for example `api.example.com`. Subdomains are included. **While this is empty, every request is refused.**"
+			},
+			"ALLOWED_ORIGINS": {
+				"description": "The pages that may use your proxy, for example `https://my-app.com`. `*` means all pages."
+			},
+			"BLOCKED_DOMAINS": {
+				"description": "Optional. Sites your proxy must never call, separated by commas."
+			}
+		}
+	}
+}

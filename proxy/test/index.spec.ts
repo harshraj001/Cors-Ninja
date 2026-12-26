@@ -1,9 +1,11 @@
-import { env } from 'cloudflare:workers';
+import { env as settings } from 'cloudflare:workers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../src';
 
 const PROXY = 'https://cors-ninja.test';
 const SITE = 'https://my-app.example';
+/** Allows every site, so each test only meets the rule it is about. A fresh copy allows none: see "allowed targets". */
+const env = { ...settings, ALLOWED_TARGETS: '*' };
 
 type Upstream = (url: URL, init: RequestInit) => Response | Promise<Response>;
 
@@ -234,7 +236,7 @@ describe('CORS', () => {
 
 	it('only serves the allowed origins once a list is set', async () => {
 		mockUpstream(() => new Response('ok'));
-		const vars = { ALLOWED_ORIGINS: `${SITE}, https://second.example` };
+		const vars = { ALLOWED_ORIGINS: `${SITE}/, https://second.example` };
 		expect((await proxy('https://api.example.com/', {}, vars)).status).toBe(200);
 		expect((await proxy('https://api.example.com/', { headers: { Origin: 'https://evil.example' } }, vars)).status).toBe(403);
 		const noOrigin = new Request(`${PROXY}/proxy?url=https://api.example.com/`, { headers: { 'CF-Connecting-IP': newIp() } });
@@ -335,6 +337,65 @@ describe('privacy', () => {
 			() => new Response('<form>', { headers: { 'Content-Type': 'text/html', 'Content-Security-Policy': "default-src 'self'" } }),
 		);
 		expect((await proxy('https://api.example.com/')).headers.get('Content-Security-Policy')).toBe('sandbox');
+	});
+});
+
+describe('allowed targets', () => {
+	const message = async (res: Response) => ((await res.json()) as { error: { message: string } }).error.message;
+
+	it('refuses every site in a fresh copy, and says what to do', async () => {
+		const upstream = mockUpstream(() => new Response('ok'));
+		const res = await proxy('https://api.example.com/', {}, { ALLOWED_TARGETS: settings.ALLOWED_TARGETS });
+		expect(res.status).toBe(403);
+		expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*'); // so the page can read the message
+		expect(await message(res)).toContain('ALLOWED_TARGETS');
+		expect(upstream).not.toHaveBeenCalled();
+	});
+
+	it.each([undefined, '', ' , ', 'not a site'])('treats a list of %j as empty, not as open', async (ALLOWED_TARGETS) => {
+		const upstream = mockUpstream(() => new Response('ok'));
+		expect((await proxy('https://api.example.com/', {}, { ALLOWED_TARGETS })).status).toBe(403);
+		expect(upstream).not.toHaveBeenCalled();
+	});
+
+	it('calls the listed sites and their subdomains, and nothing else', async () => {
+		const upstream = mockUpstream(() => new Response('ok'));
+		const vars = { ALLOWED_TARGETS: 'example.com, api.Second.example' };
+		for (const host of ['example.com', 'www.example.com', 'EXAMPLE.com.', 'example.com:8443', 'api.second.example'])
+			expect((await proxy(`https://${host}/`, {}, vars)).status, host).toBe(200);
+		upstream.mockClear();
+		for (const host of ['notexample.com', 'example.com.evil.example', 'second.example', 'evil.example', 'evil.example/?https://example.com', '8.8.8.8'])
+			expect((await proxy(`https://${host}/`, {}, vars)).status, host).toBe(403);
+		expect(await message(await proxy('https://evil.example/', {}, vars))).toContain('evil.example');
+		expect(upstream).not.toHaveBeenCalled();
+	});
+
+	it.each(['https://api.example.com/v1/', '*.example.com', 'api.example.com:443', ' API.example.com ', 'not a site, api.example.com'])(
+		'understands %j in the list',
+		async (ALLOWED_TARGETS) => {
+			mockUpstream(() => new Response('ok'));
+			expect((await proxy('https://api.example.com/', {}, { ALLOWED_TARGETS })).status).toBe(200);
+			expect((await proxy('https://other.example/', {}, { ALLOWED_TARGETS })).status).toBe(403);
+		},
+	);
+
+	it('understands international names in the list', async () => {
+		mockUpstream(() => new Response('ok'));
+		expect((await proxy('https://münchen.example/', {}, { ALLOWED_TARGETS: 'münchen.example' })).status).toBe(200);
+	});
+
+	it('does not follow a redirect to a site that is not listed', async () => {
+		const upstream = mockUpstream(() => new Response(null, { status: 302, headers: { Location: 'https://evil.example/' } }));
+		expect((await proxy('https://example.com/', {}, { ALLOWED_TARGETS: 'example.com' })).status).toBe(403);
+		expect(upstream).toHaveBeenCalledTimes(1);
+	});
+
+	it('still refuses private addresses and blocked sites that are listed', async () => {
+		const upstream = mockUpstream(() => new Response('ok'));
+		const vars = { ALLOWED_TARGETS: 'example.com, 127.0.0.1, localhost', BLOCKED_DOMAINS: 'bad.example.com' };
+		for (const target of ['http://127.0.0.1/', 'http://localhost/', 'https://bad.example.com/'])
+			expect((await proxy(target, {}, vars)).status, target).toBe(403);
+		expect(upstream).not.toHaveBeenCalled();
 	});
 });
 
@@ -449,15 +510,20 @@ describe('redirects', () => {
 });
 
 describe('other endpoints', () => {
-	it('shows the active configuration', async () => {
-		const res = await worker.fetch(new Request(`${PROXY}/config`), { ...env, BLOCKED_DOMAINS: 'bad.example' } as Env);
+	it.each([
+		['', /refuses every request/],
+		['*', /Warning/],
+		['secret-api.example', /is ready/],
+	])('tells the owner on the front page what a list of %j means', async (ALLOWED_TARGETS, expected) => {
+		const res = await worker.fetch(new Request(PROXY), { ...env, ALLOWED_TARGETS } as Env);
+		const text = await res.text();
 		expect(res.status).toBe(200);
-		expect(await res.json()).toMatchObject({
-			config: { rateLimit: { requestsPerMinute: 60 }, security: { allowedOrigins: ['*'], blockedDomains: ['bad.example'] } },
-		});
+		expect(text).toMatch(expected);
+		expect(text).not.toContain('secret-api'); // the list is nobody else's business
 	});
 
 	it('answers 404 elsewhere', async () => {
-		expect((await worker.fetch(new Request(`${PROXY}/nope`), env as Env)).status).toBe(404);
+		for (const path of ['/nope', '/config', '/proxy/'])
+			expect((await worker.fetch(new Request(PROXY + path), env as Env)).status, path).toBe(404);
 	});
 });

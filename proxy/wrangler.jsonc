@@ -1,0 +1,51 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "cors-ninja-proxy",
+	"main": "src/index.ts",
+	"compatibility_date": "2025-04-16",
+	// The second flag lets the proxy reach other Workers on the same account
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	// A free address on workers.dev. To use your own domain instead, set this to false and add:
+	// "routes": [{ "pattern": "proxy.your-site.com", "custom_domain": true }],
+	"workers_dev": true,
+	"observability": {
+		"enabled": true
+	},
+	"minify": true,
+	"vars": {
+		// The sites the proxy may call, separated by commas: "api.example.com, example.org". Subdomains are included.
+		// While this is empty, every request is refused. "*" allows every site, which lets strangers attack others through you.
+		"ALLOWED_TARGETS": "",
+		// The pages that may use the proxy: "https://my-app.com, https://staging.my-app.com", or "*" for all.
+		// Browsers enforce this, but scripts can fake it, so it doesn't replace the list above.
+		"ALLOWED_ORIGINS": "*",
+		// Sites the proxy must never call, even if the first list allows them
+		"BLOCKED_DOMAINS": ""
+	},
+	"ratelimits": [
+		{
+			"name": "RATE_LIMITER",
+			// Any number that no other rate limiter in your Cloudflare account uses
+			"namespace_id": "7301",
+			// Requests per visitor. Period must be 10 or 60 seconds. Keep REQUESTS_PER_MINUTE in src/index.ts in step.
+			"simple": { "limit": 60, "period": 60 }
+		}
+	],
+	// Settings for previews of other branches. They don't inherit the ones above, so a preview refuses every request
+	// until you list sites here too.
+	"previews": {
+		"vars": {
+			"ALLOWED_TARGETS": "",
+			"ALLOWED_ORIGINS": "*",
+			"BLOCKED_DOMAINS": ""
+		},
+		"ratelimits": [
+			{
+				"name": "RATE_LIMITER",
+				// Not the live number, so previews don't use up live visitors' limits
+				"namespace_id": "7302",
+				"simple": { "limit": 60, "period": 60 }
+			}
+		]
+	}
+}
