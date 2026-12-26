@@ -8,8 +8,11 @@ Your own CORS proxy on Cloudflare Workers. It lets your page read APIs that brow
 [![License: MIT](https://img.shields.io/github/license/harshraj001/Cors-Ninja)](LICENSE)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-orange)](https://workers.cloudflare.com)
 
-> [!IMPORTANT]
-> **The shared proxy at cors-ninja.project67.qzz.io closed on 26 December 2026.** Strangers sent about 230,000 requests through it in one day, many of them aimed at other sites. [Read the incident report](docs/incident-2026-12-26.md). If you used it, please run your own copy. If you already run a copy from before version 3, [update it](proxy/README.md#update-from-version-2).
+> [!CAUTION]
+> **Security incident, 26 December 2026.** Attackers abused the shared proxy at cors-ninja.project67.qzz.io to target other companies' systems. It is permanently closed. [Read the incident report](docs/security-incident-2026-12-26.md).
+>
+> - **Running a copy from before version 3.0.0?** It has the same weakness. [Update it now](proxy/README.md#update-from-version-2).
+> - **Used the shared proxy?** [Deploy your own copy](#run-your-own), and replace any real password or key you sent through it.
 
 ## Run your own
 
@@ -72,7 +75,7 @@ What can't work: IP addresses as targets (Cloudflare refuses them), sites that n
 |---|---|
 | [`proxy/`](proxy) | The proxy you deploy. It stands on its own and has its own [guide](proxy/README.md). |
 | [`public/`](public) | The website at [cors-ninja.project67.qzz.io](https://cors-ninja.project67.qzz.io). It's only files, with no code behind it. |
-| [`docs/`](docs) | The incident report |
+| [`docs/`](docs) | The [security incident report](docs/security-incident-2026-12-26.md) of 26 December 2026 |
 
 ```bash
 npm install        # also installs what the proxy needs

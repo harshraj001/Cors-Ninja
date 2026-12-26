@@ -46,7 +46,7 @@ They are all in [`wrangler.jsonc`](wrangler.jsonc). Deploy again after a change.
 | `BLOCKED_DOMAINS` | `private.example.com` | Sites the proxy must never call, even if the first list allows them. |
 | `ratelimits` | `{ "limit": 60, "period": 60 }` | Requests per visitor. The period must be 10 or 60 seconds. Change `REQUESTS_PER_MINUTE` in `src/index.ts` too, so the error message stays right. |
 
-`ALLOWED_TARGETS: "*"` allows every site. Don't use it on a proxy that others can reach: [strangers used the shared CORS Ninja that way](https://github.com/harshraj001/Cors-Ninja/blob/main/docs/incident-2026-12-26.md) to go after other sites.
+`ALLOWED_TARGETS: "*"` allows every site. Don't use it on a proxy that others can reach: [attackers abused the shared CORS Ninja that way](https://github.com/harshraj001/Cors-Ninja/blob/main/docs/security-incident-2026-12-26.md) to target other companies.
 
 ## Keep it safe
 
@@ -59,7 +59,7 @@ To use your own domain, set `workers_dev` to `false` in `wrangler.jsonc` and add
 
 ## Update from version 2
 
-Version 2 called any site for anyone. To update a copy you already run:
+Version 2 calls any site for anyone, which led to a [security incident](https://github.com/harshraj001/Cors-Ninja/blob/main/docs/security-incident-2026-12-26.md). To update a copy you already run:
 
 1. Get the new code. The Worker now lives in the `proxy` folder, without the website.
 2. In `proxy/wrangler.jsonc`, change `name` to the name of your Worker, and copy over your own `routes`, `ALLOWED_ORIGINS` and `BLOCKED_DOMAINS`.

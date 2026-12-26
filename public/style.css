@@ -987,8 +987,23 @@ aside b {
 	max-width: none;
 }
 
-.lead {
-	font-size: 1.1875rem;
+.report > table {
+	margin-bottom: 1.25rem;
+}
+
+.facts {
+	padding: 0.5rem 1.5rem;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--card);
+}
+
+.facts div:first-child {
+	border: 0;
+}
+
+.report h3 {
+	margin: 1.75rem 0 0.75rem;
 }
 
 .report h2 {
@@ -1133,16 +1148,25 @@ table {
 }
 
 :is(th, td) {
-	padding: 0.35rem 0;
+	padding: 0.6rem 1.25rem 0.6rem 0;
 	border-bottom: 1px solid var(--line);
 	text-align: left;
+	vertical-align: top;
 }
 
 :is(th, td):last-child {
+	padding-right: 0;
+}
+
+details :is(th, td) {
+	padding-block: 0.35rem;
+}
+
+details :is(th, td):last-child {
 	text-align: right;
 }
 
-.timeline div {
+:is(.timeline, .facts) div {
 	display: grid;
 	grid-template-columns: 11rem minmax(0, 1fr);
 	gap: 0.15rem 1.5rem;
@@ -1150,7 +1174,7 @@ table {
 	border-top: 1px solid var(--line);
 }
 
-.timeline dt {
+:is(.timeline, .facts) dt {
 	font-weight: 700;
 }
 
@@ -1370,7 +1394,7 @@ footer a {
 		height: 12rem;
 	}
 
-	.timeline div,
+	:is(.timeline, .facts) div,
 	.works dl > div {
 		grid-template-columns: minmax(0, 1fr);
 	}

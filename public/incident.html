@@ -7,11 +7,11 @@
 			http-equiv="Content-Security-Policy"
 			content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'"
 		/>
-		<title>How strangers used my free proxy against other sites | CORS Ninja</title>
-		<meta name="description" content="Strangers sent about 230,000 requests through the shared proxy in one day, many of them aimed at other sites. What happened, and what changed." />
+		<title>Security incident report: abuse of the shared proxy | CORS Ninja</title>
+		<meta name="description" content="Attackers sent about 230,000 requests through the shared CORS Ninja proxy in 24 hours. Impact, timeline, root cause and corrective actions." />
 		<meta name="theme-color" content="#ffffff" />
-		<meta property="og:title" content="How strangers used my free proxy against other sites" />
-		<meta property="og:description" content="Strangers sent about 230,000 requests through the shared proxy in one day, many of them aimed at other sites. What happened, and what changed." />
+		<meta property="og:title" content="Security incident report: abuse of the shared proxy" />
+		<meta property="og:description" content="Attackers sent about 230,000 requests through the shared CORS Ninja proxy in 24 hours. Impact, timeline, root cause and corrective actions." />
 		<meta property="og:image" content="https://cors-ninja.project67.qzz.io/corsbanner.jpeg" />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -29,7 +29,7 @@
 			<div class="wrap">
 				<a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34" />CORS Ninja</a>
 				<nav id="menu" aria-label="Main">
-					<a href="/incident" aria-current="page">The incident</a>
+					<a href="/incident" aria-current="page">Incident report</a>
 					<a href="/#how">How it works</a>
 					<a href="/#works">What works</a>
 					<a href="/#errors">Errors</a>
@@ -71,34 +71,78 @@
 					<circle cx="880" cy="116" r="7" /><circle cx="1060" cy="200" r="7" />
 				</svg>
 				<div class="wrap">
-					<h1>How strangers used my free proxy against other sites</h1>
-					<p>
-						Incident report by Harsh Raj, <time datetime="2026-12-26">26 December 2026</time>. All times are India time (UTC+5:30).
-					</p>
+					<h1>Security incident report: abuse of the shared proxy</h1>
+					<p>Published by Harsh Raj on <time datetime="2026-12-26">26 December 2026</time>. All times are India time (UTC+5:30).</p>
 				</div>
 			</div>
 
 			<article class="wrap report">
-				<p class="lead">
-					CORS Ninja used to run a shared proxy. You gave it any public address and it fetched the page for you, free and without signing up. In one
-					day, strangers sent about 230,000 requests through it. Some copied public data. Others went after the sign-in pages of a bank and the admin
-					area of a rewards site, and those sites saw my proxy instead of them.
-				</p>
-				<p>I closed the shared proxy the same evening, and it won't come back. The code is still open source, and you can run your own copy.</p>
+				<dl class="facts">
+					<div>
+						<dt>Status</dt>
+						<dd>Resolved. The shared proxy was closed on 26 December 2026.</dd>
+					</div>
+					<div>
+						<dt>Severity</dt>
+						<dd>High</dd>
+					</div>
+					<div>
+						<dt>Type</dt>
+						<dd>Open proxy abuse (<a href="https://cwe.mitre.org/data/definitions/441.html" target="_blank" rel="noopener">CWE-441</a>, unintended proxy)</dd>
+					</div>
+					<div>
+						<dt>Period</dt>
+						<dd>24 December, late evening, to 26 December 2026, about 08:45</dd>
+					</div>
+					<div>
+						<dt>Affected service</dt>
+						<dd>The shared proxy at cors-ninja.project67.qzz.io</dd>
+					</div>
+					<div>
+						<dt>Affected versions</dt>
+						<dd>All versions before 3.0.0, including copies that other people run</dd>
+					</div>
+					<div>
+						<dt>Fixed in</dt>
+						<dd>3.0.0</dd>
+					</div>
+				</dl>
 
-				<h2>If you used the shared proxy</h2>
+				<h2>Summary</h2>
+				<p>CORS Ninja ran a public proxy that fetched any address for anyone, without signing up. Attackers used it to send traffic to other companies' systems, so those systems saw the proxy instead of the attackers.</p>
+				<p>About 230,000 requests went through it in the busiest 24 hours. They included automated requests to the sign-in and card payment systems of a bank, and to the admin area of a rewards site. The traffic also used up the daily limit of the Cloudflare account behind CORS Ninja, which took its websites offline.</p>
+				<p>The shared proxy is permanently closed. There is no sign that CORS Ninja's own accounts or code were accessed.</p>
+
+				<h2>Required action</h2>
 				<ul>
-					<li><b>Run your own copy.</b> The shared one refuses every request now. <a href="/#deploy">Deploying your own</a> is free.</li>
-					<li>
-						<b>Replace any real password or key you sent through it.</b> Cloudflare's logs keep each request's address for about three days, and I read
-						them to find out what happened.
-					</li>
-					<li>
-						<b>Already have your own copy? Update it.</b> Versions before 3.0.0 call any site for anyone, which is exactly what went wrong here.
-					</li>
+					<li><b>If you run your own copy from before version 3.0.0, <a href="https://github.com/harshraj001/Cors-Ninja/tree/main/proxy#update-from-version-2" target="_blank" rel="noopener">update it now</a>.</b> It has the same weakness.</li>
+					<li><b>If you sent a real password or key through the shared proxy, replace it.</b> Cloudflare's logs keep the address of each request for about three days, and they were read during this investigation.</li>
+					<li><b>If your app used the shared proxy, <a href="/#deploy">deploy your own copy</a>.</b> The shared one refuses every request.</li>
 				</ul>
 
-				<h2>What happened</h2>
+				<h2>Impact</h2>
+				<h3>Systems targeted through the proxy</h3>
+				<table>
+					<thead>
+						<tr><th scope="col">Target</th><th scope="col">Requests, about</th><th scope="col">Activity</th></tr>
+					</thead>
+					<tbody>
+						<tr><td>A bank</td><td>40,000</td><td>Automated requests to sign-in, sign-up and card payment systems</td></tr>
+						<tr><td>A rewards site</td><td>57,500</td><td>Attempts to reach the admin area and password reset</td></tr>
+						<tr><td>A platform for company board papers</td><td>9,800</td><td>Trying addresses for documents, users and reports</td></tr>
+						<tr><td>Two payment companies</td><td>24,000</td><td>Creating payment links and payment results. One of the two sources mainly called test servers, so it may have been a security test</td></tr>
+						<tr><td>A company VPN</td><td>110</td><td>Sign-in attempts with a user name and password</td></tr>
+						<tr><td>A public web archive</td><td>84,000</td><td>Bulk download of public data. Not an attack, but a large part of the traffic</td></tr>
+					</tbody>
+				</table>
+				<p>Many of these requests were refused, and some got a success reply. The logs keep addresses and reply codes, not contents, so it's not known whether any attack worked.</p>
+				<h3>CORS Ninja</h3>
+				<ul>
+					<li><b>Availability:</b> the website and another site on the same Cloudflare account went offline at about 08:45 on 26 December.</li>
+					<li><b>Accounts and code:</b> no sign of unauthorised access. The attackers used a public feature.</li>
+				</ul>
+
+				<h2>Timeline</h2>
 				<figure class="chart">
 					<figcaption>
 						<b>Requests every 24 minutes, 25 to 26 December</b>
@@ -187,98 +231,80 @@
 				<dl class="timeline">
 					<div>
 						<dt>24 Dec, late evening</dt>
-						<dd>A rented server starts sending payment requests to a payment company. It stops the next afternoon, after about 12,000.</dd>
+						<dd>A first source starts sending payment requests to a payment company. It stops the next afternoon, after about 12,000.</dd>
 					</div>
 					<div>
 						<dt>25 Dec, 22:00</dt>
-						<dd>The first of three new sources shows up, quietly. The second one starts an hour later.</dd>
+						<dd>The first of three new sources appears. The second follows an hour later.</dd>
 					</div>
 					<div>
 						<dt>26 Dec, 04:23</dt>
-						<dd>The third one arrives. Nearly everything it sends is meant for one bank.</dd>
+						<dd>The third source appears. Nearly all of its requests are for the bank.</dd>
 					</div>
 					<div>
 						<dt>06:10 to 08:34</dt>
-						<dd>All three run at full speed, with peaks of about 31,000 requests in 15 minutes.</dd>
+						<dd>Peak of the attack. All three sources run at once, with up to about 31,000 requests in 15 minutes.</dd>
 					</div>
 					<div>
 						<dt>About 08:45</dt>
-						<dd>
-							Cloudflare stops everything on my account, so another site of mine goes down too. It counts 200,533 requests that day, against a free
-							limit of 100,000.
-						</dd>
+						<dd>Cloudflare stops all traffic to the account. It counts 200,533 requests that day, against a free limit of 100,000.</dd>
 					</div>
 					<div>
-						<dt>Evening</dt>
-						<dd>I block the shared proxy for everyone.</dd>
+						<dt>About 20:40</dt>
+						<dd>The investigation starts. The logs show the cause.</dd>
+					</div>
+					<div>
+						<dt>About 20:50</dt>
+						<dd>The proxy is blocked for everyone. Tests at 20:52 confirm it.</dd>
 					</div>
 				</dl>
 
-				<h2>What they were after</h2>
+				<h2>Root cause</h2>
+				<p>The proxy was open by design. It accepted requests from anyone and sent them to any public address. Its safety rules, such as refusing private networks and dropping cookies, protected the proxy and its users, but not the sites it was pointed at.</p>
+				<h3>Contributing factors</h3>
 				<ul>
-					<li><b>A bank.</b> One source called its sign-in, sign-up and card payment systems about 40,000 times.</li>
-					<li><b>A rewards site.</b> Another sent about 57,500 requests, many of them looking for a way into its admin area and password reset.</li>
-					<li>
-						<b>A platform for company board papers.</b> About 9,800 requests tried addresses for documents, users and reports.
-					</li>
-					<li>
-						<b>A public archive of the web.</b> About 84,000 requests downloaded its files. That's not an attack, but it nearly used up a whole day's
-						limit.
-					</li>
-					<li>
-						<b>Two payment companies, up to a day earlier.</b> About 24,000 requests from two other sources. One of them mostly called test servers, so it
-						may have been a security test.
-					</li>
-				</ul>
-				<p>
-					I've left out the names of these companies and the addresses the requests came from. Those addresses belong to rented servers and a VPN, so they
-					don't show who was behind them.
-				</p>
-
-				<h2>What I don't know</h2>
-				<ul>
-					<li>
-						<b>Whether any of it worked.</b> Many requests were refused, but some got a success reply. The logs keep addresses and reply codes, not
-						contents, so I can't tell what those replies held.
-					</li>
-					<li><b>Who did it.</b> Only the companies that rent out the servers can find that out.</li>
-				</ul>
-				<p>I found no sign that anyone got into my own accounts. They used a public feature the way it was built.</p>
-
-				<h2>Why it was possible</h2>
-				<ul>
-					<li><b>It worked for anyone, with any site.</b> There was no sign-up and no list of allowed sites. Bots look for exactly that.</li>
-					<li>
-						<b>Its safety rules protected the wrong side.</b> It refused private networks and dropped cookies. That protects whoever runs the proxy, not
-						the sites it's pointed at.
-					</li>
-					<li>
-						<b>The speed limit didn't save anything.</b> It refused more than 60 requests a minute from one address, but a refused request still counted
-						towards my daily limit.
-					</li>
-					<li><b>Nothing warned me.</b> I found out when my sites were already down.</li>
+					<li><b>A limit in the wrong place.</b> Each address could make 60 requests a minute, but refused requests still counted towards the account's daily limit.</li>
+					<li><b>No alerts.</b> Nothing reported the unusual traffic.</li>
+					<li><b>A shared limit.</b> Every site on the account depends on the same daily limit.</li>
 				</ul>
 
-				<h2>What I changed</h2>
+				<h2>Detection</h2>
+				<p>The incident was found because the websites were offline, not through monitoring. The investigation started about 12 hours after they went offline.</p>
+
+				<h2>Response</h2>
 				<ul>
-					<li><b>The shared proxy is closed.</b> Cloudflare refuses every request to it before any code runs.</li>
-					<li><b>This website is only files now.</b> There's no proxy behind it any more, and the tool for testing it is gone.</li>
-					<li>
-						<b>The proxy only calls sites its owner lists.</b> From version 3.0.0, a new copy refuses everything until you fill in the list. It checks
-						the list again at every redirect.
-					</li>
+					<li><b>Containment:</b> a Cloudflare firewall rule refuses every request to the shared proxy before any code runs.</li>
+					<li><b>Investigation:</b> three days of Cloudflare logs were reviewed to find the sources, the targets and the extent.</li>
+					<li><b>Removal:</b> the proxy and its test tool were taken off the website, which now has no code behind it.</li>
 				</ul>
 
-				<h2>If you run a proxy like this</h2>
+				<h2>Corrective actions</h2>
+				<table>
+					<thead>
+						<tr><th scope="col">Action</th><th scope="col">Status</th></tr>
+					</thead>
+					<tbody>
+						<tr><td>Close the shared proxy permanently</td><td>Done</td></tr>
+						<tr><td>Remove the proxy and the test tool from the website</td><td>Done</td></tr>
+						<tr><td>Only call sites the owner lists, and check the list again at every redirect (version 3.0.0)</td><td>Done</td></tr>
+						<tr><td>Refuse every request in a new copy until its owner fills in that list (version 3.0.0)</td><td>Done</td></tr>
+						<tr><td>Stop showing the proxy's settings to everyone (version 3.0.0)</td><td>Done</td></tr>
+					</tbody>
+				</table>
+
+				<h2>Lessons learned</h2>
 				<ul>
-					<li><b>List the sites it may call.</b> Checking which page a request comes from isn't enough, because scripts can fake that.</li>
-					<li><b>Stop unwanted traffic before it reaches your code.</b> On your own domain, a Cloudflare rate limiting rule can do that.</li>
-					<li><b>Remember what shares its limit.</b> Every Worker on a free Cloudflare account uses the same 100,000 requests a day.</li>
+					<li><b>A public proxy needs a list of sites it may call.</b> Checking which page a request comes from isn't enough, because scripts can fake that.</li>
+					<li><b>Unwanted traffic has to be stopped before it reaches the code.</b> On your own domain, a <a href="https://developers.cloudflare.com/waf/rate-limiting-rules/" target="_blank" rel="noopener">Cloudflare rate limiting rule</a> can do that.</li>
+					<li><b>An experiment shouldn't share its limit with sites that matter.</b> Every Worker on a free Cloudflare account uses the same 100,000 requests a day.</li>
 				</ul>
+
+				<h2>What this report leaves out</h2>
+				<p>The names of the targeted companies and the addresses of the sources are withheld. The sources were rented servers and a VPN, so their addresses don't show who was behind them.</p>
 
 				<div class="next">
 					<a class="button" href="https://deploy.workers.cloudflare.com/?url=https://github.com/harshraj001/Cors-Ninja/tree/main/proxy" target="_blank" rel="noopener">Deploy your own copy</a>
-					<a href="https://github.com/harshraj001/Cors-Ninja/blob/main/docs/incident-2026-12-26.md" target="_blank" rel="noopener">This report on GitHub</a>
+					<a href="https://github.com/harshraj001/Cors-Ninja/blob/main/docs/security-incident-2026-12-26.md" target="_blank" rel="noopener">This report on GitHub</a>
 					<a href="https://github.com/harshraj001/Cors-Ninja/issues" target="_blank" rel="noopener">Ask a question</a>
 				</div>
 			</article>

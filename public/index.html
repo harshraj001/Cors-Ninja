@@ -29,7 +29,7 @@
 			<div class="wrap">
 				<a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34" />CORS Ninja</a>
 				<nav id="menu" aria-label="Main">
-					<a href="#incident">The incident</a>
+					<a href="#incident">Incident report</a>
 					<a href="#how">How it works</a>
 					<a href="#works">What works</a>
 					<a href="#errors">Errors</a>
@@ -67,7 +67,7 @@
 		<main>
 			<p class="notice">
 				<span class="wrap">
-					<b>The shared proxy closed on 26 December 2026,</b> after strangers used it against other sites. <a href="/incident">Read what happened</a>
+					<b>Security incident, 26 December 2026:</b> the shared proxy was abused and is now closed. <a href="/incident">Read the report</a>
 				</span>
 			</p>
 
@@ -165,18 +165,18 @@ npm run deploy</pre>
 			</section>
 
 			<section class="wrap" id="incident">
-				<h2>Why the shared proxy closed</h2>
+				<h2>Security incident: the shared proxy was abused</h2>
 				<div class="story">
 					<div>
 						<p>
-							This site used to fetch any public address for anyone. In December 2026, strangers hid behind it while they went after other sites,
-							including the sign-in pages of a bank.
+							In December 2026, attackers used the shared proxy on this site to hide behind while they targeted other companies, including a
+							bank's sign-in systems. It fetched any address for anyone, and that was the root cause.
 						</p>
 						<p>
-							So the shared proxy is gone for good, and so is the tool for testing it. The code is still free, and your
-							own copy is much harder to misuse, because it only calls the sites on your list.
+							The shared proxy is permanently closed. From version 3.0.0, CORS Ninja only calls the sites its owner lists. If you run an older
+							copy, <a href="https://github.com/harshraj001/Cors-Ninja/tree/main/proxy#update-from-version-2" target="_blank" rel="noopener">update it now</a>.
 						</p>
-						<a class="button" href="/incident">Read the incident report</a>
+						<a class="button" href="/incident">Read the full report</a>
 					</div>
 					<dl class="figures">
 						<div>
