@@ -291,6 +291,8 @@ describe('caching', () => {
 	it.each([
 		['an Authorization header', { headers: { Authorization: 'Bearer abc' } }],
 		['an API key header', { headers: { 'X-API-Key': 'abc' } }],
+		['a key header with another name', { headers: { 'Ocp-Apim-Subscription-Key': 'abc' } }],
+		['a password header', { headers: { 'X-Password': 'abc' } }],
 		['a write request', { method: 'POST', body: 'x' }],
 	])('never stores the response to %s', async (_name, request) => {
 		expect(await cacheControl({ headers: { 'Cache-Control': 'public, max-age=60' } }, request)).toBe('no-store');
@@ -412,6 +414,7 @@ describe('blocked targets', () => {
 		'https://user:pass@example.com/',
 		'http://localhost:3000/',
 		'http://localhost./',
+		'http://localhost../',
 		'http://app.localhost/',
 		'http://db.internal/',
 		'http://printer.local/',
@@ -429,6 +432,9 @@ describe('blocked targets', () => {
 		'http://[::ffff:127.0.0.1]/',
 		'http://[fd00::1]/',
 		'http://[fe80::1]/',
+		'http://[2002:7f00:1::]/', // 127.0.0.1, written as 6to4
+		'http://[2002:a9fe:a9fe::]/', // 169.254.169.254
+		'http://[2001:0:7f00:1::]/', // the range of Teredo
 		`${PROXY}/proxy?url=https://example.com`,
 	])('refuses %s', async (target) => {
 		const upstream = mockUpstream(() => new Response('ok'));
@@ -440,6 +446,7 @@ describe('blocked targets', () => {
 		'http://172.32.0.1/',
 		'http://8.8.8.8/',
 		'http://[2606:4700:4700::1111]/',
+		'http://[2001:4860:4860::8888]/',
 		'https://localhost.example.com/',
 		'https://example.com:8443/',
 		'https://0.gravatar.com/avatar/1',
@@ -450,10 +457,29 @@ describe('blocked targets', () => {
 		expect((await proxy(target)).status).toBe(200);
 	});
 
+	it('does not call itself when its own address is written with a dot at the end', async () => {
+		const upstream = mockUpstream(() => new Response('ok'));
+		const url = `${PROXY}./proxy?url=${encodeURIComponent(`${PROXY}/proxy?url=https://example.com`)}`;
+		const res = await worker.fetch(new Request(url, { headers: { 'CF-Connecting-IP': newIp() } }), env as Env);
+		expect(res.status).toBe(403);
+		expect(upstream).not.toHaveBeenCalled();
+	});
+
+	it('does not read the body of a request it refuses', async () => {
+		mockUpstream(() => new Response('ok'));
+		const request = new Request(`${PROXY}/proxy?url=http://127.0.0.1/`, {
+			method: 'POST',
+			headers: { 'CF-Connecting-IP': newIp() },
+			body: 'x'.repeat(1000),
+		});
+		expect((await worker.fetch(request, env as Env)).status).toBe(403);
+		expect(request.bodyUsed).toBe(false);
+	});
+
 	it('blocks listed domains, their subdomains and trailing-dot spellings', async () => {
 		mockUpstream(() => new Response('ok'));
-		const vars = { BLOCKED_DOMAINS: 'bad.example, Worse.example' };
-		for (const host of ['bad.example', 'www.bad.example', 'bad.example.', 'worse.example'])
+		const vars = { BLOCKED_DOMAINS: 'bad.example, Worse.example, dotted.example.' };
+		for (const host of ['bad.example', 'www.bad.example', 'bad.example.', 'bad.example..', 'worse.example', 'dotted.example'])
 			expect((await proxy(`https://${host}/`, {}, vars)).status, host).toBe(403);
 		expect((await proxy('https://notbad.example/', {}, vars)).status).toBe(200);
 	});
@@ -487,10 +513,10 @@ describe('redirects', () => {
 		const upstream = mockUpstream((url) =>
 			url.hostname === 'api.example.com' ? redirect(307, 'https://elsewhere.example/') : new Response('ok'),
 		);
-		await proxy('https://api.example.com/', { headers: { Authorization: 'Bearer abc', 'X-API-Key': 'abc', Accept: 'text/plain' } });
+		const secrets = ['Authorization', 'X-API-Key', 'X-Master-Key', 'Ocp-Apim-Subscription-Key', 'X-Password', 'X-Credential', 'X-JWT'];
+		await proxy('https://api.example.com/', { headers: { ...Object.fromEntries(secrets.map((name) => [name, 'abc'])), Accept: 'text/plain' } });
 		const sent = new Headers((upstream.mock.calls[1][1] as RequestInit).headers);
-		expect(sent.get('Authorization')).toBeNull();
-		expect(sent.get('X-API-Key')).toBeNull();
+		expect(secrets.filter((name) => sent.has(name))).toEqual([]);
 		expect(sent.get('Accept')).toBe('text/plain');
 	});
 
