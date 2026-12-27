@@ -14,10 +14,15 @@ const PRIVATE_IPV4 =
 	/^(0|10|127)\.|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\.|^192\.0\.0\.|^192\.168\.|^198\.1[89]\.|^(22[4-9]|2[345]\d)\./;
 const IPV4 = /^\d+\.\d+\.\d+\.\d+$/;
 const LOCAL_NAME = /(^|\.)(localhost|local|internal)$/;
+/** Public IPv6 addresses all start with 2 or 3. Two old ranges there, 6to4 and Teredo, hold an IPv4 address that can be a private one. */
+const PUBLIC_IPV6 = /^\[(?!2002:|2001:(0:|:))[23]/;
+
+/** The name of a site, without the dot that may end it: "example.com." is the same place as "example.com". */
+export const siteName = ({ hostname }: URL): string => hostname.replace(/\.+$/, '');
 
 function isPrivateHost(host: string): boolean {
 	// The URL parser has already turned forms like 2130706433 or 0x7f.1 into 127.0.0.1
-	if (host.startsWith('[')) return !/^\[[23]/.test(host); // public IPv6 addresses all start with 2 or 3
+	if (host.startsWith('[')) return !PUBLIC_IPV6.test(host);
 	return LOCAL_NAME.test(host) || (IPV4.test(host) && PRIVATE_IPV4.test(host));
 }
 
@@ -59,7 +64,7 @@ const isListed = (host: string, domains: string[]) => domains.some((domain) => h
 
 /** Throws unless the URL is a public http(s) address that the owner allows. Runs again on every redirect. */
 export function assertAllowed(target: URL, proxyHost: string, { allowedTargets, blockedDomains }: TargetRules): void {
-	const host = target.hostname.replace(/\.$/, '');
+	const host = siteName(target);
 	if (target.protocol !== 'https:' && target.protocol !== 'http:') throw new ProxyError(403, 'Only http and https URLs can be proxied.');
 	if (target.username || target.password) throw new ProxyError(403, 'URLs containing a username or password are not allowed.');
 	if (isPrivateHost(host)) throw new ProxyError(403, 'Private and local addresses cannot be proxied.');

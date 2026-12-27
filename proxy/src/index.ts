@@ -5,7 +5,7 @@
  * @license MIT
  * @link https://github.com/harshraj001/Cors-Ninja
  */
-import { assertAllowed, isIpAddress, parseTarget, ProxyError, type TargetRules } from './target';
+import { assertAllowed, isIpAddress, parseTarget, ProxyError, siteName, type TargetRules } from './target';
 
 const VERSION = '3.0.0';
 const METHODS = 'GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS';
@@ -24,8 +24,8 @@ const DROPPED_REQUEST_HEADERS =
 /** Never sent to the visitor: these would apply to the proxy's own domain rather than the target's. */
 const DROPPED_RESPONSE_HEADERS =
 	/^(set-cookie|clear-site-data|strict-transport-security|content-security-policy.*|access-control-.*|alt-svc|nel|report-to|reporting-endpoints)$/;
-/** Request headers that suggest the response is personal, such as Authorization or X-API-Key. */
-const CREDENTIAL_HEADER = /auth|token|secret|session|api-?key/;
+/** Request headers that suggest the response is personal, such as Authorization, X-API-Key or X-Master-Key. */
+const CREDENTIAL_HEADER = /auth|token|secret|session|key|passw|credential|jwt/;
 
 /** Cloudflare's own answers when it can't reach a target. Passed on as they are, they would look like the target's. */
 const UNREACHABLE: Record<number, string> = {
@@ -54,7 +54,7 @@ const domainList = (value: string | undefined) =>
 	list(value).flatMap((item) => {
 		if (item === '*') return item;
 		const address = `https://${item.replace(/^[a-z]+:\/\//, '').replace(/^\*\./, '')}`;
-		return URL.canParse(address) ? new URL(address).hostname : [];
+		return URL.canParse(address) ? siteName(new URL(address)) : [];
 	});
 
 function readConfig(env: Env): Config {
@@ -131,13 +131,13 @@ async function assertUsable(response: Response, url: URL): Promise<void> {
 
 /** Follows redirects by hand, because each new address has to pass the same checks as the first. */
 async function fetchTarget(target: URL, request: Request, proxyHost: string, config: Config): Promise<{ response: Response; finalUrl: URL }> {
+	assertAllowed(target, proxyHost, config); // before the body is read, or refused uploads could still fill the memory
 	let url = target;
 	let method = request.method;
 	let headers = filterHeaders(request.headers, DROPPED_REQUEST_HEADERS);
 	let body = method === 'GET' || method === 'HEAD' ? undefined : await request.arrayBuffer();
 
 	for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-		assertAllowed(url, proxyHost, config);
 		const response = await fetch(url.href, { method, headers, body, redirect: 'manual' });
 		const location = response.headers.get('Location');
 		if (![301, 302, 303, 307, 308].includes(response.status) || !location) {
@@ -147,6 +147,7 @@ async function fetchTarget(target: URL, request: Request, proxyHost: string, con
 
 		await response.body?.cancel();
 		const next = new URL(location, url);
+		assertAllowed(next, proxyHost, config);
 		if (next.origin !== url.origin) headers = filterHeaders(headers, CREDENTIAL_HEADER);
 		const becomesGet = response.status === 303 ? method !== 'HEAD' : response.status < 303 && method === 'POST';
 		if (becomesGet) {
@@ -180,7 +181,7 @@ async function handleProxy(request: Request, url: URL, env: Env, config: Config)
 	}
 	await assertWithinRateLimit(request, env);
 
-	const { response, finalUrl } = await fetchTarget(parseTarget(url.search), request, url.hostname, config);
+	const { response, finalUrl } = await fetchTarget(parseTarget(url.search), request, siteName(url), config);
 
 	const headers = filterHeaders(response.headers, DROPPED_RESPONSE_HEADERS);
 	const caching = [cacheControl(request, response), isWebPage(headers) && 'no-transform'].filter(Boolean).join(', ');
